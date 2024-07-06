@@ -13,7 +13,7 @@
 // Can't be `let`, or else QML counterpart won't be able to assign to it.
 var taskManagerInstanceCount = 0;
 
-function activateNextPrevTask(anchor, next, wheelSkipMinimized, wheelEnabled, tasks) {
+function activateNextPrevTask(anchor, next, wheelSkipMinimized, wheelEnabled, wrap, tasks) {
     // FIXME TODO: Unnecessarily convoluted and costly; optimize.
 
     if (wheelEnabled === 2) { // TaskOnly
@@ -75,18 +75,18 @@ function activateNextPrevTask(anchor, next, wheelSkipMinimized, wheelEnabled, ta
         return;
     }
 
-    let target = taskIndexList[0];
+    let target = wrap ? 0 : taskIndexList.length - 1;
 
     for (let i = 0; i < taskIndexList.length; ++i) {
         if (taskIndexList[i] === activeTaskIndex)
         {
             if (next && i < (taskIndexList.length - 1)) {
-                target = taskIndexList[i + 1];
+                target = i + 1;
             } else if (!next) {
                 if (i) {
-                    target = taskIndexList[i - 1];
+                    target = i - 1;
                 } else {
-                    target = taskIndexList[taskIndexList.length - 1];
+                    target = wrap ? taskIndexList.length - 1 : 0;
                 }
             }
 
@@ -94,7 +94,7 @@ function activateNextPrevTask(anchor, next, wheelSkipMinimized, wheelEnabled, ta
         }
     }
 
-    tasks.tasksModel.requestActivate(target);
+    tasks.tasksModel.requestActivate(taskIndexList[target]);
 }
 
 // Get the model index of the task with the maximum value for `attribute`,
