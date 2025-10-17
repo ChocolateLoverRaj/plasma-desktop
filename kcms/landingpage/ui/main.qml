@@ -178,18 +178,19 @@ KCMUtils.SimpleKCM {
                             settingName: "animationDurationFactor"
                         }
                     }
-                }
-                footer: RowLayout {
-                    QQC2.Label {
-                        text: i18nc("Animation speed", "Slow")
-                        textFormat: Text.PlainText
-                    }
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                    QQC2.Label {
-                        text: i18nc("Animation speed", "Instant")
-                        textFormat: Text.PlainText
+
+                    RowLayout {
+                        QQC2.Label {
+                            text: i18nc("Animation speed", "Slow")
+                            textFormat: Text.PlainText
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        QQC2.Label {
+                            text: i18nc("Animation speed", "Instant")
+                            textFormat: Text.PlainText
+                        }
                     }
                 }
             }
