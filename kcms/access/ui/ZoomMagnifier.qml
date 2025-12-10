@@ -108,6 +108,17 @@ Kirigami.FormLayout {
             }
 
             QQC2.CheckBox {
+                text: i18nc("@option:check", "Zoom area extends beyond workspace")
+                checked: kcm.zoomMagnifierSettings.zoomAreaExtendsPastWorkspace
+                onCheckedChanged: kcm.zoomMagnifierSettings.zoomAreaExtendsPastWorkspace = checked
+
+                KCM.SettingStateBinding {
+                    configObject: kcm.zoomMagnifierSettings
+                    settingName: "ZoomAreaExtendsPastWorkspace"
+                }
+            }
+
+            QQC2.CheckBox {
                 text: i18nc("@option:check", "Enable focus tracking")
                 checked: kcm.zoomMagnifierSettings.zoomEnableFocusTracking
                 onCheckedChanged: kcm.zoomMagnifierSettings.zoomEnableFocusTracking = checked

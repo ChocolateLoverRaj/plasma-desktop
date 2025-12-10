@@ -15,6 +15,9 @@
     </entry>
   </group>
   <group name="Effect-zoom">
+    <entry name="ZoomAreaExtendsPastWorkspace" type="Bool">
+        <default>false</default>
+    </entry>
     <entry name="SharedZoomFactor" key="ZoomFactor" type="Double">
       <default>1.2</default>
     </entry>
