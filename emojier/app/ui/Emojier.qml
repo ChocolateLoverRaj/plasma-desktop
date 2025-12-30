@@ -85,12 +85,14 @@ Kirigami.ApplicationWindow {
     globalDrawer: Kirigami.GlobalDrawer {
         id: drawer
 
+        property real calculatedWidth: 0
+
         collapsible: true
         showHeaderWhenCollapsed: true
         collapseButtonVisible: false
         collapsed: true
         modal: false
-
+        preferredSize: Kirigami.Units.gridUnit * (Math.floor(calculatedWidth / Kirigami.Units.gridUnit) + 1)
         actions: [recentAction, allAction]
 
         header: Kirigami.AbstractApplicationHeader {
@@ -98,6 +100,7 @@ Kirigami.ApplicationWindow {
             rightPadding: Kirigami.Units.smallSpacing
 
             QQC2.ToolButton {
+                id: closeButton
                 anchors.left: parent.left
                 anchors.right: parent.right
                 text: drawer.collapsed ? "" : qsTr("Close Sidebar")
@@ -109,6 +112,9 @@ Kirigami.ApplicationWindow {
                     }
                 }
 
+                Component.onCompleted: {
+                    drawer.modifyWidth(closeButton.text, Kirigami.Units.iconSizes.medium);
+                }
                 onClicked: drawer.collapsed = !drawer.collapsed
 
                 QQC2.ToolTip.visible: drawer.collapsed && (Kirigami.Settings.tabletMode ? pressed : hovered)
@@ -132,6 +138,19 @@ Kirigami.ApplicationWindow {
             }
         }
 
+        TextMetrics {
+            id: textMetrics
+            font: Kirigami.Theme.defaultFont
+        }
+
+        function modifyWidth(txt, iconWidth){
+            textMetrics.text = txt;
+            let padding = 20; // decided arbitrarily for now
+            let thisWidth = textMetrics.width + iconWidth + padding;
+            drawer.calculatedWidth = thisWidth > drawer.calculatedWidth ? thisWidth : drawer.calculatedWidth;
+        }
+
+
         Instantiator {
             id: instantiator
 
@@ -154,6 +173,7 @@ Kirigami.ApplicationWindow {
 
             onObjectAdded: (index, object) => {
                 drawer.actions.push(object);
+                drawer.modifyWidth(object.text, Kirigami.Units.iconSizes.medium)
             }
         }
     }
