@@ -21,6 +21,8 @@ AudioInfo::AudioInfo()
     : QObject()
 {
     connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::sinkInputAdded, [this](PulseAudioQt::SinkInput *stream) {
+        qWarning() << "added";
+        qWarning() << "a" << stream;
         connect(stream, &PulseAudioQt::SinkInput::mutedChanged, this, &AudioInfo::update);
         connect(stream, &PulseAudioQt::SinkInput::corkedChanged, this, &AudioInfo::update);
     });
@@ -54,12 +56,12 @@ void AudioInfo::setAppName(const QString &appName)
     update();
 }
 
-int AudioInfo::pid() const
+qint64 AudioInfo::pid() const
 {
     return m_pid;
 }
 
-void AudioInfo::setPid(int pid)
+void AudioInfo::setPid(qint64 pid)
 {
     qWarning() << "pid" << pid;
     m_pid = pid;

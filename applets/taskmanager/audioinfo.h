@@ -18,7 +18,7 @@ class AudioInfo : public QObject
 
     // input
     Q_PROPERTY(QString appId READ appId WRITE setAppId NOTIFY updated FINAL)
-    Q_PROPERTY(int pid READ pid WRITE setPid NOTIFY updated FINAL)
+    Q_PROPERTY(qint64 pid READ pid WRITE setPid NOTIFY updated FINAL)
     Q_PROPERTY(QString appName READ appName WRITE setAppName NOTIFY updated FINAL)
 
     // output
@@ -34,8 +34,8 @@ public:
     QString appName() const;
     void setAppName(const QString &appName);
 
-    int pid() const;
-    void setPid(int pid);
+    qint64 pid() const;
+    void setPid(qint64 pid);
 
     bool hasAudioStream() const;
 
@@ -56,7 +56,7 @@ private:
 
     QString m_appId;
     QString m_appName;
-    int m_pid;
+    qint64 m_pid;
 
     QList<PulseAudioQt::SinkInput *> m_streams;
 };
