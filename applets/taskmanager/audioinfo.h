@@ -9,48 +9,54 @@
 #include "qqmlregistration.h"
 #include <QObject>
 
+#include <PulseAudioQt/SinkInput>
+
 class AudioInfo : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
 
     // input
-    Q_PROPERTY(QString appId READ appId WRITE setAppId NOTIFY appIdChanged FINAL)
-    Q_PROPERTY(int pid READ pid WRITE setPid NOTIFY pidChanged FINAL)
-    Q_PROPERTY(QString appName READ appName WRITE setAppName NOTIFY appNameChanged FINAL)
+    Q_PROPERTY(QString appId READ appId WRITE setAppId NOTIFY updated FINAL)
+    Q_PROPERTY(int pid READ pid WRITE setPid NOTIFY updated FINAL)
+    Q_PROPERTY(QString appName READ appName WRITE setAppName NOTIFY updated FINAL)
 
     // output
-    Q_PROPERTY(bool hasAudioStream READ hasAudioStream NOTIFY hasAudioStreamChanged FINAL)
-    Q_PROPERTY(bool playingAudio READ playingAudio NOTIFY playingAudioChanged FINAL)
-    // Q_PROPERTY(bool muted READ muted NOTIFY mutedChanged FINAL)
+    Q_PROPERTY(bool hasAudioStream READ hasAudioStream NOTIFY updated FINAL)
+    Q_PROPERTY(bool playingAudio READ playingAudio NOTIFY updated FINAL)
+    Q_PROPERTY(bool muted READ muted NOTIFY updated FINAL)
 public:
     AudioInfo();
 
     QString appId() const;
     void setAppId(const QString &appId);
-    Q_SIGNAL void appIdChanged();
 
     QString appName() const;
     void setAppName(const QString &appName);
-    Q_SIGNAL void appNameChanged();
 
     int pid() const;
     void setPid(int pid);
-    Q_SIGNAL void pidChanged();
 
     bool hasAudioStream() const;
-    Q_SIGNAL void hasAudioStreamChanged();
 
     bool playingAudio() const;
-    Q_SIGNAL void playingAudioChanged();
 
-    // bool muted() const;
-    // Q_SIGNAL void mutedChanged();
+    bool muted() const;
 
     Q_INVOKABLE void toggleMuted();
 
+    Q_SIGNAL void updated();
+
 private:
+    void update();
+    QList<PulseAudioQt::SinkInput *> streamsForAppId(const QString &appId);
+    QList<PulseAudioQt::SinkInput *> streamsForPid(qint64 pid);
+    QList<PulseAudioQt::SinkInput *> streamsForAppName(const QString &appName);
+    qint64 parentPid(qint64 pid) const;
+
     QString m_appId;
     QString m_appName;
     int m_pid;
+
+    QList<PulseAudioQt::SinkInput *> m_streams;
 };

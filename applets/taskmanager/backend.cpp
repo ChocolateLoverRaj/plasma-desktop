@@ -487,31 +487,31 @@ bool Backend::isApplication(const QUrl &url) const
     return desktopFile.hasApplicationType();
 }
 
-qint64 Backend::parentPid(qint64 pid) const
-{
-    KSysGuard::Processes procs;
-    procs.updateOrAddProcess(pid);
-
-    KSysGuard::Process *proc = procs.getProcess(pid);
-    if (!proc) {
-        return -1;
-    }
-
-    int parentPid = proc->parentPid();
-    if (parentPid != -1) {
-        procs.updateOrAddProcess(parentPid);
-
-        KSysGuard::Process *parentProc = procs.getProcess(parentPid);
-        if (!parentProc) {
-            return -1;
-        }
-
-        if (!proc->cGroup().isEmpty() && parentProc->cGroup() == proc->cGroup()) {
-            return parentProc->pid();
-        }
-    }
-
-    return -1;
-}
+// qint64 Backend::parentPid(qint64 pid) const
+// {
+//     KSysGuard::Processes procs;
+//     procs.updateOrAddProcess(pid);
+//
+//     KSysGuard::Process *proc = procs.getProcess(pid);
+//     if (!proc) {
+//         return -1;
+//     }
+//
+//     int parentPid = proc->parentPid();
+//     if (parentPid != -1) {
+//         procs.updateOrAddProcess(parentPid);
+//
+//         KSysGuard::Process *parentProc = procs.getProcess(parentPid);
+//         if (!parentProc) {
+//             return -1;
+//         }
+//
+//         if (!proc->cGroup().isEmpty() && parentProc->cGroup() == proc->cGroup()) {
+//             return parentProc->pid();
+//         }
+//     }
+//
+//     return -1;
+// }
 
 #include "moc_backend.cpp"

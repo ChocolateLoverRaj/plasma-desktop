@@ -59,4 +59,5 @@ target_link_libraries(org.kde.plasma.taskmanager PRIVATE
                       KSysGuard::ProcessCore
                       KF6::Service
                       KF6::WindowSystem
+                      KF6::PulseAudioQt
                       PW::LibNotificationManager)

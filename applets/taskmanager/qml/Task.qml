@@ -62,14 +62,13 @@ PlasmaCore.ToolTipArea {
     property QtObject smartLauncherItem: null
 
     property Item audioStreamIcon: null
-    // property var audioStreams: []
     property bool delayAudioStreamIndicator: false
     property bool completed: false
     readonly property bool audioIndicatorsEnabled: Plasmoid.configuration.indicateAudioStreams
     readonly property bool tooltipControlsEnabled: Plasmoid.configuration.tooltipControls
     readonly property bool hasAudioStream: audioInfo.hasAudioStream
     readonly property bool playingAudio: audioInfo.playingAudio //hasAudioStream && audioStreams.some(item => !item.corked)
-    // readonly property bool muted: audioInfo.muted /*hasAudioStream && audioStreams.every(item => item.muted)*/
+    readonly property bool muted: audioInfo.muted /*hasAudioStream && audioStreams.every(item => item.muted)*/
 
     readonly property bool highlighted: (inPopup && activeFocus) || (!inPopup && containsMouse)
         || (task.contextMenu && task.contextMenu.status === PlasmaExtras.Menu.Open)
