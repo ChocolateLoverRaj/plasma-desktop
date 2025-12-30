@@ -20,11 +20,11 @@ using namespace Qt::Literals;
 AudioInfo::AudioInfo()
     : QObject()
 {
-    connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::sinkInputAdded, [this](PulseAudioQt::SinkInput *stream) {
+    connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::sinkInputAdded, this, [this](PulseAudioQt::SinkInput *stream) {
         qWarning() << "added";
         qWarning() << "a" << stream;
-        connect(stream, &PulseAudioQt::VolumeObject::mutedChanged, this, &AudioInfo::update);
-        connect(stream, &PulseAudioQt::Stream::corkedChanged, this, &AudioInfo::update);
+        connect(stream, &PulseAudioQt::SinkInput::mutedChanged, this, &AudioInfo::update);
+        connect(stream, &PulseAudioQt::SinkInput::corkedChanged, this, &AudioInfo::update);
     });
     connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::sinkInputAdded, this, &AudioInfo::update);
     connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::sinkInputRemoved, this, &AudioInfo::update);
