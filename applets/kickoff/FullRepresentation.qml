@@ -15,8 +15,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Layouts
+import org.kde.milou as Milou
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PC3
 import org.kde.plasma.extras as PlasmaExtras
 
 EmptyPage {
@@ -90,62 +92,80 @@ EmptyPage {
 
         Component {
             id: searchViewComponent
-            KickoffListView {
-                id: searchView
-                objectName: "searchView"
-                mainContentView: true
-                // Forces the function be re-run every time runnerModel.count changes.
-                // This is absolutely necessary to make the search view work reliably.
-                model: kickoff.runnerModel.count ? kickoff.runnerModel.modelForRow(0) : null
-                delegate: KickoffListDelegate {
-                    width: view.availableWidth
-                    isSearchResult: true
-                }
-                section.property: "group"
-                activeFocusOnTab: true
-                Keys.onTabPressed: event => {
-                    kickoff.firstHeaderItem.forceActiveFocus(Qt.TabFocusReason);
-                }
-                Keys.onBacktabPressed: event => {
-                    kickoff.lastHeaderItem.forceActiveFocus(Qt.BacktabFocusReason);
-                }
-                Keys.onUpPressed: event => {
-                    kickoff.searchField.forceActiveFocus(Qt.BacktabFocusReason)
-                }
-                T.StackView.onActivated: {
-                    kickoff.sideBar = null
-                    kickoff.contentArea = searchView
-                }
 
-                Loader {
-                    anchors.centerIn: searchView.view
-                    width: searchView.view.width - (Kirigami.Units.gridUnit * 4)
+            PC3.ScrollView {
+                id: searchScroll
+                objectName: "searchScroll"
+                property alias interceptedPosition: searchView.interceptedPosition
+                property alias currentIndex: searchView.currentIndex
 
-                    active: searchView.view.count === 0
-                    visible: active
-                    asynchronous: true
+                // This keeps the minimum applet size the same whether you are
+                // searching or not.
+                implicitWidth: normalPage.implicitWidth
+                implicitHeight: normalPage.implicitHeight
 
-                    sourceComponent: PlasmaExtras.PlaceholderMessage {
-                        id: emptyHint
 
-                        iconName: "edit-none"
-                        opacity: 0
-                        text: i18nc("@info:status", "No matches") // qmllint disable unqualified
+                // FIXME: has no effect for
+                contentWidth: implicitWidth - contentItem.leftMargin - contentItem.rightMargin - effectiveScrollBarWidth
 
-                        Connections {
-                            target: kickoff.runnerModel
-                            function onQueryFinished() {
-                                showAnimation.restart()
-                            }
+                // FIXME: make it not necessary
+                // PC3.ScrollBar.horizontal.policy: PC3.ScrollBar.AlwaysOff
+
+                focus: true
+
+                contentItem: Milou.ResultsView {
+                    id: searchView
+
+                    property var view: searchView
+                    readonly property int margins: Kirigami.Units.smallSpacing
+                    topMargin: margins
+                    bottomMargin: margins
+                    leftMargin: margins
+                    rightMargin: margins
+
+                    queryString: kickoff.searchField ? kickoff.searchField.text : ""
+
+                    Keys.onTabPressed: event => {
+                        kickoff.firstHeaderItem.forceActiveFocus(Qt.TabFocusReason);
+                    }
+                    Keys.onBacktabPressed: event => {
+                        kickoff.lastHeaderItem.forceActiveFocus(Qt.BacktabFocusReason);
+                    }
+                    Keys.onUpPressed: event => {
+                        if (currentIndex == 0) {
+                            kickoff.searchField.forceActiveFocus(Qt.BacktabFocusReason)
                         }
+                    }
+                    T.StackView.onActivated: {
+                        kickoff.sideBar = null
+                        kickoff.contentArea = searchView
+                    }
 
-                        NumberAnimation {
-                            id: showAnimation
-                            duration: Kirigami.Units.longDuration
-                            easing.type: Easing.OutCubic
-                            property: "opacity"
-                            target: emptyHint
-                            to: 1
+                    property var interceptedPosition: null
+                    Connections {
+                        target: blockHoverFocusHandler
+                        enabled: blockHoverFocusHandler.enabled && !searchView.interceptedPosition
+                        function onPointChanged() {
+                            searchView.interceptedPosition = blockHoverFocusHandler.point.position
+                        }
+                    }
+
+                    Connections {
+                        target: blockHoverFocusHandler
+                        enabled: blockHoverFocusHandler.enabled && searchView.interceptedPosition && root.blockingHoverFocus
+                        function onPointChanged() {
+                            if (blockHoverFocusHandler.point.position === searchView.interceptedPosition) {
+                                return;
+                            }
+                            root.blockingHoverFocus = false
+                        }
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        HoverHandler {
+                            id: blockHoverFocusHandler
+                            enabled: !contentItemStackView.busy && (!searchView.interceptedPosition || root.blockingHoverFocus)
                         }
                     }
                 }
@@ -200,12 +220,12 @@ EmptyPage {
                     contentItemStackView.reverseTransitions = true
                     contentItemStackView.replace(normalPage)
                 } else if ((root.header as Header).searchText.length > 0) {
-                    if (contentItemStackView.currentItem.objectName !== "searchView") {
+                    root.blockingHoverFocus = true
+                    if (contentItemStackView.currentItem.objectName !== "searchScroll") {
                         contentItemStackView.reverseTransitions = false
                         contentItemStackView.replace(searchViewComponent)
                     } else {
-                        root.blockingHoverFocus = true
-                        root.interceptedPosition = null
+                        contentItemStackView.contentItem.interceptedPosition = null
                         contentItemStackView.contentItem.currentIndex = 0
                     }
                 }
