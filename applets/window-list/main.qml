@@ -61,6 +61,65 @@ PlasmoidItem {
             Layout.preferredHeight: Kirigami.Units.gridUnit * 12
             model: tasksModel
 
+            Connections {
+                target: root
+                function onExpandedChanged(expanded) {
+                    if (expanded) {
+                        windowListView.currentIndex = -1
+                    }
+                }
+            }
+
+            // focus is needed to receive key events on desktop containment works in panel without this.
+            focus: true
+
+            highlight: PlasmaExtras.Highlight {
+                visible: windowListView.currentItem
+                active: windowListView.focus
+                pressed: windowListView.currentItem && windowListView.currentItem.pressed
+            }
+
+            highlightMoveDuration: 0
+            highlightResizeDuration: 0
+
+            Keys.onPressed: function(event) {
+                switch (event.key) {
+                    case Qt.Key_Up:
+                    case Qt.Key_Backtab:
+                        if (currentIndex > 0) {
+                            currentIndex--;
+                        } else {
+                            currentIndex = windowListView.count - 1;
+                        }
+                        event.accepted = true;
+                        break;
+                    case Qt.Key_Down:
+                    case Qt.Key_Tab:
+                        if (currentIndex < windowListView.count - 1) {
+                            currentIndex++;
+                        } else {
+                            currentIndex = 0;
+                        }
+                        event.accepted = true;
+                        break;
+                    case Qt.Key_Home:
+                        currentIndex = 0;
+                        event.accepted = true;
+                        break;
+                    case Qt.Key_End:
+                        currentIndex = windowListView.count - 1;
+                        event.accepted = true;
+                        break;
+                    case Qt.Key_Return:
+                    case Qt.Key_Enter:
+                        if (currentIndex >= 0 && currentIndex < windowListView.count) {
+                            tasksModel.requestActivate(tasksModel.makeModelIndex(currentIndex));
+                            event.accepted = true;
+                        }
+                        break;
+                }
+            }
+
             delegate: PlasmaComponents.ItemDelegate {
                 id: delegate
 
@@ -69,6 +128,9 @@ PlasmoidItem {
 
 
                 width: ListView.view.width
+
+                hoverEnabled: true
+                highlighted: ListView.isCurrentItem
 
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.smallSpacing
@@ -98,7 +160,16 @@ PlasmoidItem {
                     }
                 }
 
-                onClicked: tasksModel.requestActivate(tasksModel.makeModelIndex(model.index))
+                onHoveredChanged: {
+                    if (hovered) {
+                        windowListView.currentIndex = model.index
+                    }
+                }
+
+                onClicked: {
+                    windowListView.currentIndex = model.index
+                    tasksModel.requestActivate(tasksModel.makeModelIndex(model.index))
+                }
 
             }
 
