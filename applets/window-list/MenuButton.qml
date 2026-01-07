@@ -81,6 +81,15 @@ AbstractButton {
             id: label
             visible: Plasmoid.formFactor === PlasmaCore.Types.Horizontal && Plasmoid.configuration.showText
 
+            Layout.maximumWidth: {
+                if (Plasmoid.configuration.widthStrategy === Globals.WidthStrategy.Fixed || Plasmoid.configuration.widthStrategy === Globals.WidthStrategy.FixedMaximum) {
+                    const availableWidth = Kirigami.Units.gridUnit * Plasmoid.configuration.width - controlRoot.leftPadding - controlRoot.rightPadding
+                    return Plasmoid.configuration.showIcon ? availableWidth - Kirigami.Units.iconSizes.sizeForLabels : availableWidth
+                } else {
+                    return label.implicitWidth
+                }
+            }
+            elide: Text.ElideRight
             text: controlRoot.Kirigami.MnemonicData.richTextLabel
             color: controlRoot.down || controlRoot.hovered ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
             verticalAlignment: Text.AlignVCenter
