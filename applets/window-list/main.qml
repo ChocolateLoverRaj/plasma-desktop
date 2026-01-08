@@ -28,6 +28,15 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 8
     switchHeight: Kirigami.Units.gridUnit * 6
 
+    readonly property bool inPanel: [
+        PlasmaCore.Types.TopEdge,
+        PlasmaCore.Types.RightEdge,
+        PlasmaCore.Types.BottomEdge,
+        PlasmaCore.Types.LeftEdge,
+    ].includes(Plasmoid.location)
+
+    readonly property bool isInFixedSizeMode: inPanel && Plasmoid.configuration.fullRepresentationSizeMode === Globals.FullRepresentationSize.Fixed
+    readonly property bool isInDynamicSizeMode: inPanel && Plasmoid.configuration.fullRepresentationSizeMode === Globals.FullRepresentationSize.Dynamic
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
     }
@@ -56,14 +65,104 @@ PlasmoidItem {
     Component {
         id: windowList
 
-        ListView {
+        ListView {  
             id: windowListView
+            property int maxDelegateWidth: 0
 
+            function calculateMaxDelegateWidth() {
+                let items = contentItem?.children;
+                if (!items || items.length === 0) {
+                    maxDelegateWidth = 0;
+                    return;
+                }
+
+                let max = 0;
+                for (let i = 0; i < items.length; ++i) {
+                    const itemWidth = items[i]?.implicitWidth;
+                    if (itemWidth > max)
+                        max = itemWidth;
+                }
+                
+                maxDelegateWidth = max;
+            }
+            
             clip: true
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-            Layout.preferredHeight: Kirigami.Units.gridUnit * 12
-            model: tasksModel
 
+
+            // Set preferred size when on desktop containment. 
+            // Size set arbitrarily to fit approximately 12-14 items.
+            Binding {
+                target: windowListView
+                property: "Layout.preferredWidth"
+                when: !inPanel
+                value: Kirigami.Units.gridUnit * 28
+            }
+
+            Binding {
+                target: windowListView
+                property: "Layout.preferredHeight"
+                when: !inPanel
+                value: Kirigami.Units.gridUnit * 24
+            }
+
+
+            // Set fixed size when in panel and fixed size mode is selected.
+            // Size set arbitrarily to fit approximately 12-14 items
+            Binding {
+                target: windowListView
+                property: "Layout.minimumWidth"
+                when: isInFixedSizeMode
+                value: Kirigami.Units.gridUnit * 28
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.maximumWidth"
+                when: isInFixedSizeMode
+                value: Kirigami.Units.gridUnit * 28
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.minimumHeight"
+                when: isInFixedSizeMode
+                value: Kirigami.Units.gridUnit * 24
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.maximumHeight"
+                when: isInFixedSizeMode
+                value: Kirigami.Units.gridUnit * 24
+            }
+         
+            // Set dynamic size when in panel and dynamic size mode is selected.
+            // Size is based on content size maintaining the existing behavior
+            // with old implementation of PlasmaExtras.ModelContextMenu
+            Binding {
+                target: windowListView
+                property: "Layout.maximumHeight"
+                when: isInDynamicSizeMode
+                value: contentHeight
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.minimumHeight"
+                when: isInDynamicSizeMode
+                value: contentHeight
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.maximumWidth"
+                when: isInDynamicSizeMode
+                value: windowListView.maxDelegateWidth
+            }
+            Binding {
+                target: windowListView
+                property: "Layout.minimumWidth"
+                when: isInDynamicSizeMode
+                value: windowListView.maxDelegateWidth
+            }
+
+            model: tasksModel
+        
             Connections {
                 target: root
                 function onExpandedChanged(expanded) {
@@ -78,6 +177,10 @@ PlasmoidItem {
                         } else {
                             root.lastActiveTaskName = ""
                             root.lastActiveTaskIcon = ""
+                        }
+
+                        if (isInDynamicSizeMode) {
+                            windowListView.calculateMaxDelegateWidth();
                         }
                     }
                 }
@@ -148,9 +251,23 @@ PlasmoidItem {
                 required property var model
                 required property var decoration
 
+                // Track previous display text to avoid unnecessary recalculations
+                property string lastDisplay: model.display ? model.display : ""
 
-                width: ListView.view.width
+                Component.onCompleted: {
+                    if (isInDynamicSizeMode) {
+                        windowListView.calculateMaxDelegateWidth();
+                    }
+                }
 
+                width: {
+                    if (isInDynamicSizeMode) {
+                        return windowListView.maxDelegateWidth;
+                    } else {
+                        return ListView.view.width;
+                    }
+                }
+                
                 highlighted: ListView.isCurrentItem
 
                 contentItem: RowLayout {
@@ -178,6 +295,17 @@ PlasmoidItem {
                         text: delegate.model.display
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
+                    }
+
+                    onImplicitWidthChanged: {
+                        var currentDisplay = model.display ? model.display : "";
+                        if (currentDisplay !== delegate.lastDisplay && root.expanded) {
+                            delegate.lastDisplay = currentDisplay;
+                            if (isInDynamicSizeMode) {
+                                // Needed if window title changes dynamically for windows.
+                                windowListView.calculateMaxDelegateWidth();
+                            }
+                        }
                     }
                 }
 
