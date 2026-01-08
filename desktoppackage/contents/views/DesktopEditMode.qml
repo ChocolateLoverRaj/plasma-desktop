@@ -51,6 +51,14 @@ Item {
         property real zoomedWidth: Math.round(root.width * containmentParent.scaleFactor)
         property real zoomedHeight: Math.round(root.height * containmentParent.scaleFactor)
 
+        // No-op MouseArea to grab all input. Currently touch event were going 
+        // through and exiting edit mode on clicking the desktop preview. 
+        // This didn't happen with mouse events though.
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
         Kirigami.ShadowedRectangle {
             color: Kirigami.Theme.backgroundColor
             width: Math.round(parent.width)
