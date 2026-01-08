@@ -111,9 +111,10 @@ MouseArea {
     onExited: hideTimer.restart()
 
     onCurrentAppletChanged: {
-        if (!currentApplet) {
-            hideTimer.start();
-            return;
+        if (currentApplet) {
+            showTimer.restart();
+        } else {
+            hideTimer.restart();
         }
     }
 
@@ -188,6 +189,15 @@ MouseArea {
         interval: Kirigami.Units.humanMoment
         onTriggered: configurationArea.currentApplet = null
     }
+    Timer {
+        id: showTimer
+        interval: Kirigami.Units.toolTipDelay
+        onTriggered: {
+            if (!configurationArea.containsMouse) {
+                configurationArea.currentApplet = null
+            }
+        }
+    }
 
     Rectangle {
         id: handle
@@ -245,7 +255,7 @@ MouseArea {
     }
     PlasmaCore.PopupPlasmaWindow {
         id: tooltip
-        visible: configurationArea.currentApplet && !configurationArea.dragAndDropping
+        visible: configurationArea.currentApplet && !configurationArea.dragAndDropping && !showTimer.running
         visualParent: configurationArea.currentApplet
         // Try to dodge the ruler, as we can't cover it since it's a layershell surface
         margin: configurationArea.Window.window?.lengthMode === 2 ? Kirigami.Units.gridUnit * 2 : 0
