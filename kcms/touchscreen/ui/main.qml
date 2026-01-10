@@ -64,7 +64,7 @@ KCMUtils.SimpleKCM {
 
         QQC2.ComboBox {
             id: outputsCombo
-            Kirigami.FormData.label: i18nc("@label:listbox", "Target display:")
+            Kirigami.FormData.label: i18nc("@label:listbox TODO is this a compound noun or 'target this display with some kind of action?'", "Target display:")
             model: TouchScreenKCM.OutputsModel {
                 id: outputsModel
             }
