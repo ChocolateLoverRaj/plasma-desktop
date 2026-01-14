@@ -78,7 +78,7 @@ KCM.SimpleKCM {
                 }
                 trailingItems: Kirigami.ContextualHelpButton {
                     Layout.alignment: Qt.AlignRight
-                    toolTipText: i18n("Allows all Plasma widgets to show on-screen display (OSD) popups for changes like volume and brightness level, or audio device switching.")
+                    toolTipText: i18nc("@info:whatsthis contextualhelpbutton tooltip", "Allows all Plasma widgets to show on-screen display (OSD) popups for changes like volume and brightness level, or audio device switching.")
                 }
             }
         }
