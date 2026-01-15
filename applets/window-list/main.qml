@@ -342,6 +342,11 @@ PlasmoidItem {
                 icon.source: "edit-none"
                 text: i18nc("@info:placeholder", "No open windows")
             }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: { /* Empty to disable right click menu provided by applet */ }
+            }
         }
     }
 
