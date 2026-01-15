@@ -38,6 +38,17 @@ PlasmoidItem {
     readonly property bool isInFixedSizeMode: inPanel && Plasmoid.configuration.fullRepresentationSizeMode === Globals.FullRepresentationSize.Fixed
     readonly property bool isInDynamicSizeMode: inPanel && Plasmoid.configuration.fullRepresentationSizeMode === Globals.FullRepresentationSize.Dynamic
 
+    property ListModel noWindowModel: ListModel {
+        ListElement {
+            display: ""
+            decoration: "edit-none"
+        }
+
+        Component.onCompleted: {
+            noWindowModel.setProperty(0, "display", i18nc("@info:placeholder", "No open windows"))
+        }
+    }
+
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
     }
@@ -181,7 +192,7 @@ PlasmoidItem {
                 value: root.fullRepresentationDynamicWidth
             }
 
-            model: tasksModel
+            model: isInDynamicSizeMode && tasksModel.count === 0 ? noWindowModel : tasksModel
         
             Connections {
                 target: root
@@ -327,7 +338,7 @@ PlasmoidItem {
             Kirigami.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - (Kirigami.Units.largeSpacing * 2)
-                visible: windowListView.count === 0
+                visible: isInFixedSizeMode && windowListView.count === 0
                 icon.source: "edit-none"
                 text: i18nc("@info:placeholder", "No open windows")
             }
