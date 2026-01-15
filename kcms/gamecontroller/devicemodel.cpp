@@ -82,7 +82,10 @@ void DeviceModel::poll()
 {
     if (!initialized) {
         qCDebug(KCM_GAMECONTROLLER) << "Calling SDL_Init";
-        SDL_Init(SDL_INIT_GAMECONTROLLER);
+        if (!SDL_Init(SDL_INIT_GAMECONTROLLER)) {
+            qCWarning(KCM_GAMECONTROLLER) << "Could not initialise SDL. No controllers will be shown";
+            return;
+        }
         initialized = true;
     }
 
