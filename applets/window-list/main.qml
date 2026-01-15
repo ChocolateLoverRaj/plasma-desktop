@@ -317,6 +317,11 @@ PlasmoidItem {
                 icon.source: "edit-none"
                 text: placeholderMetrics.text
             }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: { /* Empty to disable right click menu provided by applet */ }
+            }
         }
     }
 
