@@ -75,6 +75,16 @@ void ActivitiesModule::deleteActivity(const QString &id)
     KActivities::Controller().removeActivity(id);
 }
 
+void ActivitiesModule::reorderActivitiesByName()
+{
+    KActivities::Controller().reorderActivitiesByName();
+}
+
+void ActivitiesModule::moveActivityInSortOrder(const QString &id, int newPosition)
+{
+    KActivities::Controller().moveActivityInSortOrder(id, newPosition);
+}
+
 void ActivitiesModule::load()
 {
     if (m_firstArgument.isEmpty()) {
