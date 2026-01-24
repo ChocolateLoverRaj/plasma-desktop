@@ -110,22 +110,6 @@ KCM.SimpleKCM {
             }
         }
 
-        Item {
-            Kirigami.FormData.isSection: true
-        }
-
-        QQC2.ComboBox {
-            id: appNameFormat
-
-            Kirigami.FormData.label: i18nc("@label:listbox", "Show applications as:") // qmllint disable unqualified
-
-            model: [i18nc("@item:inlistbox", "Name only"), i18nc("@item:inlistbox", "Description only"), i18nc("@item:inlistbox", "Name (Description)"), i18nc("@item:inlistbox", "Description (Name)")] // qmllint disable unqualified
-        }
-
-        Item {
-            Kirigami.FormData.isSection: true
-        }
-
         Kirigami.ActionTextField {
             id: menuLabel
             enabled: Plasmoid.formFactor !== PlasmaCore.Types.Vertical
@@ -152,6 +136,22 @@ KCM.SimpleKCM {
                     root.cfg_icon = root.cfg_icon || Tools.defaultIconName
                 }
             }
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        QQC2.ComboBox {
+            id: appNameFormat
+
+            Kirigami.FormData.label: i18nc("@label:listbox", "Show applications as:") // qmllint disable unqualified
+
+            model: [i18nc("@item:inlistbox", "Name only"), i18nc("@item:inlistbox", "Description only"), i18nc("@item:inlistbox", "Name (Description)"), i18nc("@item:inlistbox", "Description (Name)")] // qmllint disable unqualified
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
         }
 
         QQC2.Label {
