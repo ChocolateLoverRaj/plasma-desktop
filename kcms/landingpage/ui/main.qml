@@ -45,7 +45,7 @@ KCMUtils.SimpleKCM {
                 checked: !kcm.globalsSettings.automaticLookAndFeel && kcm.globalsSettings.lookAndFeelPackage === kcm.globalsSettings.defaultLightLookAndFeel
                 group: themeGroup
 
-                availablePackages: LookAndFeelModel {
+                model: LookAndFeelModel {
                     variant: LookAndFeel.Variant.Light
                 }
 
@@ -69,7 +69,7 @@ KCMUtils.SimpleKCM {
                 checked: !kcm.globalsSettings.automaticLookAndFeel && kcm.globalsSettings.lookAndFeelPackage === kcm.globalsSettings.defaultDarkLookAndFeel
                 group: themeGroup
 
-                availablePackages: LookAndFeelModel {
+                model: LookAndFeelModel {
                     variant: LookAndFeel.Variant.Dark
                 }
 
@@ -92,8 +92,6 @@ KCMUtils.SimpleKCM {
                 popupEnabled: false
 
                 group: themeGroup
-                packageId: ""
-                availablePackages: LookAndFeelModel { }
 
                 text: i18nc("Switch between dark and light look and feel packages automatically", "Automatic")
 
