@@ -81,16 +81,29 @@ ContainmentItem {
 
 //BEGIN connections
     Containment.onAppletAdded: (applet, geometry) => {
-        LayoutManager.addApplet(applet, geometry.x, geometry.y);
+
+        let pos = Qt.point(geometry.x, geometry.y)
+        if (pos.x <= 0 && pos.y <= 0) {
+            let plasmoidItem = root.itemFor(applet);
+            pos = Qt.point(plasmoidItem.x, plasmoidItem.y)
+        }
+        LayoutManager.addApplet(applet, pos.x, pos.y);
         root.checkLastSpacer();
+
         // When a new preset panel is added, avoid calling save() multiple times
         Qt.callLater(LayoutManager.save);
     }
 
     Containment.onAppletRemoved: (applet) => {
         let plasmoidItem = root.itemFor(applet);
+        let savedX = 0
+        let savedY = 0
         if (plasmoidItem) {
+            savedX = plasmoidItem.parent.x
+            savedY = plasmoidItem.parent.y
             appletsModel.remove(plasmoidItem.parent.index);
+            plasmoidItem.x = savedX
+            plasmoidItem.y = savedY
         }
         checkLastSpacer();
         LayoutManager.save();
