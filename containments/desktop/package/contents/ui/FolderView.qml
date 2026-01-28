@@ -1259,6 +1259,7 @@ FocusScope {
             applet: Plasmoid
 
             onListingCompleted: {
+                listener.clearPressState();
                 if (!gridView.model && root.expanded) {
                     gridView.model = positioner;
                     gridView.currentIndex = isPopup ? 0 : -1;
