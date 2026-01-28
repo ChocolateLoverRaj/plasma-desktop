@@ -81,12 +81,12 @@ ContainmentItem {
 
 //BEGIN connections
     Containment.onAppletAdded: (applet, geometry) => {
-
         let pos = Qt.point(geometry.x, geometry.y)
-        if (pos.x <= 0 && pos.y <= 0) {
-            let plasmoidItem = root.itemFor(applet);
-            pos = Qt.point(plasmoidItem.x, plasmoidItem.y)
+        if ("positionBeforeDeletion" in applet) {
+            pos = applet.positionBeforeDeletion
+            delete applet.positionBeforeDeletion
         }
+
         LayoutManager.addApplet(applet, pos.x, pos.y);
         root.checkLastSpacer();
 
@@ -96,14 +96,10 @@ ContainmentItem {
 
     Containment.onAppletRemoved: (applet) => {
         let plasmoidItem = root.itemFor(applet);
-        let savedX = 0
-        let savedY = 0
+
         if (plasmoidItem) {
-            savedX = plasmoidItem.parent.x
-            savedY = plasmoidItem.parent.y
             appletsModel.remove(plasmoidItem.parent.index);
-            plasmoidItem.x = savedX
-            plasmoidItem.y = savedY
+            applet["positionBeforeDeletion"] = Qt.point(plasmoidItem.parent.x, plasmoidItem.parent.y)
         }
         checkLastSpacer();
         LayoutManager.save();
