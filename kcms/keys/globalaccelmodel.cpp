@@ -146,7 +146,11 @@ Component GlobalAccelModel::loadComponent(const QList<KGlobalShortcutInfo> &info
         if (service->property<bool>(QStringLiteral("X-KDE-GlobalAccel-CommandShortcut"))) {
             type = ComponentType::Command;
         } else {
-            if (service->noDisplay() || service->property<QString>(QStringLiteral("X-KDE-GlobalShortcutType")) == QLatin1String("Service")) {
+            if (service->entryPath().startsWith(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1String("/applications/"))) {
+                // this service was explicitely added by the user. Whether it's actually an "application" is uncertain, but it's probably not an actual system
+                // service.
+                type = ComponentType::Application;
+            } else if ((service->noDisplay() || service->property<QString>(QStringLiteral("X-KDE-GlobalShortcutType")) == QLatin1String("Service"))) {
                 // services with noDisplay are typically KCMs or implementation details
                 // don't show them as "Application"
                 type = ComponentType::SystemService;
