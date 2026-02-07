@@ -259,7 +259,10 @@ void KAccessConfig::launchOrcaConfiguration()
 
     qint64 pid = 0;
     bool started = QProcess::startDetached(QStringLiteral("orca"), {QStringLiteral("--setup")}, QString(), &pid);
-    if (!started) {
+    if (started) {
+        screenReaderSettings()->setEnabled(true);
+        screenReaderSettings()->save();
+    } else {
         setOrcaLaunchFeedback(i18n("Error: Could not launch \"orca --setup\""));
     }
 }
