@@ -39,7 +39,6 @@ MouseArea {
     property real startDragOffset: 0.0
     property bool dragAndDropping: false
     property point __mouseDownPos
-    property AppletContainer __mouseDownContainer
 
     property AppletContainer __previousApplet
 
@@ -63,21 +62,22 @@ MouseArea {
         if (pressed) {
             // We start a drag when the Manhattan length of the mouse travel is more than startDragDistance
             if (!configurationArea.dragAndDropping &&
-                __mouseDownContainer &&
+                configurationArea.currentApplet &&
                 Math.abs(mouse.x - __mouseDownPos.x) + Math.abs(mouse.y - __mouseDownPos.y)  > Qt.styleHints.startDragDistance) {
                 tooltip.visible = false;
                 // We set the current applet being dragged as a property of placeHolder
                 // to be able to read its properties from the LayoutManager
-                appletsModel.insert(__mouseDownContainer.index, {applet: placeHolder});
-                placeHolder.parent.inThickArea = __mouseDownContainer.inThickArea
-                currentApplet = appletContainerComponent.createObject(dropArea, {applet: __mouseDownContainer.applet, x: __mouseDownContainer.x,
-                                                                            y: __mouseDownContainer.y, z: 900,
-                                                                            width: __mouseDownContainer.width, height: __mouseDownContainer.height, index: -1})
+                const oldCurrentApplet = currentApplet;
+                appletsModel.insert(configurationArea.currentApplet.index, {applet: placeHolder});
+                placeHolder.parent.inThickArea = configurationArea.currentApplet.inThickArea
+                currentApplet = appletContainerComponent.createObject(dropArea, {applet: configurationArea.currentApplet.applet, x: configurationArea.currentApplet.x,
+                                                                            y: configurationArea.currentApplet.y, z: 900,
+                                                                            width: configurationArea.currentApplet.width, height: configurationArea.currentApplet.height, index: -1})
                 placeHolder.parent.dragging = currentApplet
-                configurationArea.draggedItemIndex = __mouseDownContainer.index
-                appletsModel.remove(__mouseDownContainer.index)
+                configurationArea.draggedItemIndex = oldCurrentApplet.index
+
+                appletsModel.remove(oldCurrentApplet.index)
                 configurationArea.dragAndDropping = true
-                __mouseDownContainer = null
 
                 if (Plasmoid.formFactor === PlasmaCore.Types.Vertical) {
                     startDragOffset = __mouseDownPos.y - currentApplet.y;
@@ -152,16 +152,14 @@ MouseArea {
     }
 
     onPressed: mouse => {
-        __mouseDownContainer = currentLayout.childAt(mouse.x, mouse.y) as AppletContainer;
+        configurationArea.currentApplet = currentLayout.childAt(mouse.x, mouse.y) as AppletContainer;
         // BUG 454095: Don't allow dragging lastSpacer as it's not a real applet
-        if (!__mouseDownContainer || __mouseDownContainer == lastSpacer || __mouseDownContainer == addWidgetsButton) {
-            __mouseDownContainer = null
-            configurationArea.currentApplet = null
+        if (!configurationArea.currentApplet || configurationArea.currentApplet == lastSpacer || configurationArea.currentApplet == addWidgetsButton) {
+            configurationArea.currentApplet = null;
             return;
         }
         __mouseDownPos.x = mouse.x;
         __mouseDownPos.y = mouse.y;
-        configurationArea.currentApplet = __mouseDownContainer
 
         tooltip.raise();
         hideTimer.stop();
