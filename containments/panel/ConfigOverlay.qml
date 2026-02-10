@@ -161,10 +161,11 @@ MouseArea {
         }
         __mouseDownPos.x = mouse.x;
         __mouseDownPos.y = mouse.y;
-        configurationArea.currentApplet = null
+        configurationArea.currentApplet = __mouseDownContainer
 
         tooltip.raise();
         hideTimer.stop();
+        showTimer.stop();
     }
 
     onReleased: mouse => finishDragOperation()
@@ -172,6 +173,9 @@ MouseArea {
     onCanceled: finishDragOperation()
 
     function finishDragOperation() {
+        if (!configurationArea.dragAndDropping) {
+            return;
+        }
         configurationArea.dragAndDropping = false
         if (!currentApplet) {
             return;
