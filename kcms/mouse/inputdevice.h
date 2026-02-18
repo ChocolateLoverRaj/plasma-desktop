@@ -48,7 +48,7 @@ class InputDevice : public QObject
 
     Q_PROPERTY(bool supportsPointerAccelerationProfileCustom READ supportsPointerAccelerationProfileCustom CONSTANT FINAL)
     Q_PROPERTY(bool defaultPointerAccelerationProfileCustom READ defaultPointerAccelerationProfileCustom CONSTANT FINAL)
-    Q_PROPERTY(bool pointerAccelerationProfileCustom READ pointerAccelerationProfileCustom WRITE setPointerAccelerationProfileAdaptive NOTIFY
+    Q_PROPERTY(bool pointerAccelerationProfileCustom READ pointerAccelerationProfileCustom WRITE setPointerAccelerationProfileCustom NOTIFY
                    pointerAccelerationProfileCustomChanged FINAL)
 
     Q_PROPERTY(QString pointerAccelerationCustomFallback READ pointerAccelerationCustomFallback WRITE setPointerAccelerationCustomFallback NOTIFY
