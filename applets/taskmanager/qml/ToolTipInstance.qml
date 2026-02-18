@@ -247,11 +247,33 @@ ColumnLayout {
         clip: true
         visible: Plasmoid.configuration.showToolTips && toolTipDelegate.isWin
 
+        // give it a nice effect on hover
+        scale: (hoverHandler.item as MouseArea)?.containsMouse ? 0.95 : 1
+        transformOrigin: Item.Center
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Kirigami.Units.shortDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        // match the highlight's rounded shape on hover
+        layer.enabled: (hoverHandler.item as MouseArea)?.containsMouse ?? false
+        layer.effect: GE.OpacityMask {
+            maskSource: Rectangle {
+                width: thumbnailHighlight.width
+                height: thumbnailHighlight.height
+                radius: Kirigami.Units.cornerRadius
+            }
+        }
+
         readonly property /*undefined|WId where WId = int|string*/ var winId:
             toolTipDelegate.isWin ? toolTipDelegate.windows[root.index] : undefined
 
         // There's no PlasmaComponents3 version
         PlasmaExtras.Highlight {
+            id: thumbnailHighlight
             anchors.fill: hoverHandler
             visible: (hoverHandler.item as MouseArea)?.containsMouse ?? false
             pressed: (hoverHandler.item as MouseArea)?.containsPress ?? false
