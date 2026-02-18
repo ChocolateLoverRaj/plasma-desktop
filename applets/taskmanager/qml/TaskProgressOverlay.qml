@@ -33,7 +33,8 @@ T.ProgressBar {
         KSvg.FrameSvgItem {
             id: progressFrame
 
-            anchors.left: parent.left
+            anchors.left: Application.layoutDirection === Qt.RightToLeft ? undefined : parent.left
+            anchors.right: Application.layoutDirection === Qt.RightToLeft ? parent.right : undefined
             width: parent.width * control.position
             height: parent.height
 
