@@ -283,6 +283,9 @@ KCMUtils.SimpleKCM {
                 visible: root.device && root.device.pointerAccelerationProfileCustom
                 text: i18ndc("kcmmouse", "@label:button", "Configure Acceleration Curve…")
                 icon.name: "configure"
+                onClicked: source => {
+                    root.KCMUtils.ConfigModule.push("customAcceleration.qml");
+                }
             }
 
             QQC2.Slider {
