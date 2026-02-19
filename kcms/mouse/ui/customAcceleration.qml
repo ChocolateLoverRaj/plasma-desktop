@@ -46,6 +46,15 @@ KCMUtils.SimpleKCM {
                 text: "1"
             }
 
+            QQC2.TextField {
+                id: stepSizeTextField
+                Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Step Size")
+                Layout.fillWidth: true
+
+                validator: DoubleValidator {}
+                text: "1"
+            }
+
             QQC2.ComboBox {
                 id: functionCombobox
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:combobox", "Function")
@@ -490,15 +499,6 @@ KCMUtils.SimpleKCM {
                     visible: true
 
                     text: i18ndc("kcmmouse","@inlinemessage", "Libinput custom acceleration profile function points. One number per line.")
-                }
-
-                QQC2.TextField {
-                    id: lookUpTableStepSizeTextField
-                    Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Step Size")
-                    Layout.fillWidth: true
-
-                    validator: IntValidator {}
-                    text: "1"
                 }
 
                 QQC2.TextArea {
