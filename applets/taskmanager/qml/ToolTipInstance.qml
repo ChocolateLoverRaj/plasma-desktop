@@ -116,8 +116,8 @@ ColumnLayout {
                     level: 3
                     maximumLineCount: 1
                     Layout.fillWidth: true
-                    //in order to line up with the close button
-                    Layout.topMargin: -headerItem.Layout.margins
+                    //in order to line up with the close button, but only when it's a window
+                    Layout.topMargin: toolTipDelegate.isWin ? -headerItem.Layout.margins : 0
                     lineHeight: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips ? 1 : appNameHeading.lineHeight
                     elide: Text.ElideRight
                     text: toolTipDelegate.appName
