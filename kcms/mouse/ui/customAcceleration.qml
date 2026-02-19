@@ -139,6 +139,7 @@ KCMUtils.SimpleKCM {
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: linearCapTypeCombobox.currentValue.functionName !== "both"
                     text: "0.005"
                 }
 
@@ -180,11 +181,22 @@ KCMUtils.SimpleKCM {
                 }
 
                 QQC2.TextField {
+                    id: linearCapInputTextField
+                    Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Input")
+                    Layout.fillWidth: true
+
+                    validator: DoubleValidator {}
+                    visible: linearCapTypeCombobox.currentValue.functionName !== "output"
+                    text: "15"
+                }
+
+                QQC2.TextField {
                     id: linearCapOutputTextField
                     Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Output")
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: linearCapTypeCombobox.currentValue.functionName !== "input"
                     text: "1.5"
                 }
 
@@ -214,6 +226,7 @@ KCMUtils.SimpleKCM {
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: classicCapTypeCombobox.currentValue.functionName !== "both"
                     text: "0.005"
                 }
 
@@ -245,13 +258,23 @@ KCMUtils.SimpleKCM {
                         required property int index
 
                         width: parent.width
-                        text: model[capTypeCombobox.textRole]
-                        palette.text: capTypeCombobox.palette.text
-                        palette.highlightedText: capTypeCombobox.palette.highlightedText
-                        font.weight: capTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
-                        highlighted: capTypeCombobox.highlightedIndex === index
-                        hoverEnabled: capTypeCombobox.hoverEnabled
+                        text: model[classicCapTypeCombobox.textRole]
+                        palette.text: classicCapTypeCombobox.palette.text
+                        palette.highlightedText: classicCapTypeCombobox.palette.highlightedText
+                        font.weight: classicCapTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
+                        highlighted: classicCapTypeCombobox.highlightedIndex === index
+                        hoverEnabled: classicCapTypeCombobox.hoverEnabled
                     }
+                }
+
+                QQC2.TextField {
+                    id: classicCapInputTextField
+                    Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Input")
+                    Layout.fillWidth: true
+
+                    validator: DoubleValidator {}
+                    visible: classicCapTypeCombobox.currentValue.functionName !== "output"
+                    text: "15"
                 }
 
                 QQC2.TextField {
@@ -260,6 +283,7 @@ KCMUtils.SimpleKCM {
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: classicCapTypeCombobox.currentValue.functionName !== "input"
                     text: "1.5"
                 }
 
@@ -421,6 +445,7 @@ KCMUtils.SimpleKCM {
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: powerCapTypeCombobox.currentValue.functionName !== "both"
                     text: "1"
                 }
 
@@ -452,13 +477,23 @@ KCMUtils.SimpleKCM {
                         required property int index
 
                         width: parent.width
-                        text: model[capTypeCombobox.textRole]
-                        palette.text: capTypeCombobox.palette.text
-                        palette.highlightedText: capTypeCombobox.palette.highlightedText
-                        font.weight: capTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
-                        highlighted: capTypeCombobox.highlightedIndex === index
-                        hoverEnabled: capTypeCombobox.hoverEnabled
+                        text: model[powerCapTypeCombobox.textRole]
+                        palette.text: powerCapTypeCombobox.palette.text
+                        palette.highlightedText: powerCapTypeCombobox.palette.highlightedText
+                        font.weight: powerCapTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
+                        highlighted: powerCapTypeCombobox.highlightedIndex === index
+                        hoverEnabled: powerCapTypeCombobox.hoverEnabled
                     }
+                }
+
+                QQC2.TextField {
+                    id: powerCapInputTextField
+                    Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Input")
+                    Layout.fillWidth: true
+
+                    validator: DoubleValidator {}
+                    visible: powerCapTypeCombobox.currentValue.functionName !== "output"
+                    text: "15"
                 }
 
                 QQC2.TextField {
@@ -467,6 +502,7 @@ KCMUtils.SimpleKCM {
                     Layout.fillWidth: true
 
                     validator: DoubleValidator {}
+                    visible: powerCapTypeCombobox.currentValue.functionName !== "input"
                     text: "1.5"
                 }
 
