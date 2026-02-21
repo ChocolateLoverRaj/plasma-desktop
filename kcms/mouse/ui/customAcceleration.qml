@@ -25,7 +25,7 @@ KCMUtils.SimpleKCM {
 
     readonly property Mouse.KWinWaylandBackend backend: KCMUtils.ConfigModule.inputBackend
 
-    readonly property string functionName: functionCombobox.currentValue?.functionName
+    readonly property int accelerationFunction: functionCombobox.currentValue?.accelerationFunction
     readonly property bool gain: gainCheckbox.checked
     readonly property double inputOffset: inputOffsetTextField.text
     readonly property double outputOffset: outputOffsetTextField.text
@@ -41,7 +41,7 @@ KCMUtils.SimpleKCM {
     readonly property double smooth: smoothTextField.text
     readonly property double capInput: capInputTextField.text
     readonly property double capOutput: capOutputTextField.text
-    readonly property string capType: capTypeCombobox.currentValue?.capType
+    readonly property int capType: capTypeCombobox.currentValue?.capType
     readonly property list<double> lookUpTablePoints: parseLutPoints(lookUpTablePointsTextArea.text)
 
     function parseLutPoints(inputString: string): list<double> {
@@ -80,8 +80,8 @@ KCMUtils.SimpleKCM {
     }
 
     function updateGraphs(): void {
-        const graphs = root.backend.computeCustomAccelerationGraphs(
-            functionName,
+        const graphs = root.backend.computeAccelerationGraphs(
+            accelerationFunction,
             gain,
             inputOffset,
             outputOffset,
@@ -120,7 +120,7 @@ KCMUtils.SimpleKCM {
         chart.axisY(series).max = maxY;
     }
 
-    onFunctionNameChanged: graphsUpdateTimer.restart()
+    onAccelerationFunctionChanged: graphsUpdateTimer.restart()
     onGainChanged: graphsUpdateTimer.restart()
     onInputOffsetChanged: graphsUpdateTimer.restart()
     onOutputOffsetChanged: graphsUpdateTimer.restart()
@@ -190,35 +190,35 @@ KCMUtils.SimpleKCM {
                 model: [
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Linear"),
-                        functionName: "linear",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Linear,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Classic"),
-                        functionName: "classic",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Classic,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Jump"),
-                        functionName: "jump",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Jump,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Natural"),
-                        functionName: "natural",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Natural,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Synchronous"),
-                        functionName: "synchronous",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Synchronous,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Power"),
-                        functionName: "power",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Power,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Look Up Table"),
-                        functionName: "lookUpTable",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.LookUpTable,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Off"),
-                        functionName: "off",
+                        accelerationFunction: Mouse.KWinWaylandBackend.AccelerationFunction.Off,
                     },
                 ]
 
@@ -247,15 +247,21 @@ KCMUtils.SimpleKCM {
                 id: gainCheckbox
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:checkbox", "Gain")
                 checked: true
-                visible: !["lookUpTable", "off"].includes(root.functionName)
+                visible: ![
+                        Mouse.KWinWaylandBackend.AccelerationFunction.LookUpTable,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Off
+                    ].includes(root.accelerationFunction)
             }
 
             QQC2.TextField {
                 id: accelerationTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Acceleration")
                 Layout.fillWidth: true
-                visible: ["linear", "classic"].includes(root.functionName)
-                    && (root.capType !== "both")
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Linear,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Classic
+                    ].includes(root.accelerationFunction)
+                    && (root.capType !== Mouse.KWinWaylandBackend.AccelerationCapType.Both)
 
                 validator: DoubleValidator {}
                 text: "0.005"
@@ -265,7 +271,9 @@ KCMUtils.SimpleKCM {
                 id: decayRateTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Decay Rate")
                 Layout.fillWidth: true
-                visible: ["natural"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Natural
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "0.1"
@@ -275,7 +283,9 @@ KCMUtils.SimpleKCM {
                 id: gammaTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Gamma")
                 Layout.fillWidth: true
-                visible: ["synchronous"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Synchronous
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "1"
@@ -285,7 +295,10 @@ KCMUtils.SimpleKCM {
                 id: smoothTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Smooth")
                 Layout.fillWidth: true
-                visible: ["jump", "synchronous"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Jump,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Synchronous
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "0.5"
@@ -295,7 +308,9 @@ KCMUtils.SimpleKCM {
                 id: motivityTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Motivity")
                 Layout.fillWidth: true
-                visible: ["synchronous"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Synchronous
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "1.5"
@@ -305,8 +320,10 @@ KCMUtils.SimpleKCM {
                 id: scaleTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Scale")
                 Layout.fillWidth: true
-                visible: ["power"].includes(root.functionName)
-                    && root.capType !== "both"
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Power
+                    ].includes(root.accelerationFunction)
+                    && root.capType !== Mouse.KWinWaylandBackend.AccelerationCapType.Both
 
                 validator: DoubleValidator {}
                 text: "1"
@@ -316,7 +333,9 @@ KCMUtils.SimpleKCM {
                 id: syncSpeedTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "SyncSpeed")
                 Layout.fillWidth: true
-                visible: ["synchronous"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Synchronous
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "5"
@@ -326,20 +345,24 @@ KCMUtils.SimpleKCM {
                 id: capTypeCombobox
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:combobox", "Cap Type")
                 Layout.fillWidth: true
-                visible: ["linear", "classic", "power"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Linear,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Classic,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Power
+                    ].includes(root.accelerationFunction)
 
                 model: [
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Input"),
-                        capType: "input",
+                        capType: Mouse.KWinWaylandBackend.AccelerationCapType.Input,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Output"),
-                        capType: "output",
+                        capType: Mouse.KWinWaylandBackend.AccelerationCapType.Output,
                     },
                     {
                         text: i18ndc("kcmmouse", "@item:inlistbox", "Both"),
-                        capType: "both",
+                        capType: Mouse.KWinWaylandBackend.AccelerationCapType.Both,
                     },
                 ]
 
@@ -365,8 +388,10 @@ KCMUtils.SimpleKCM {
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Input")
                 Layout.fillWidth: true
                 visible: (capTypeCombobox.visible
-                    && root.capType !== "output")
-                    || ["jump"].includes(root.functionName)
+                    && root.capType !== Mouse.KWinWaylandBackend.AccelerationCapType.Output)
+                    || [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Jump
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "15"
@@ -377,8 +402,10 @@ KCMUtils.SimpleKCM {
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Cap: Output")
                 Layout.fillWidth: true
                 visible: (capTypeCombobox.visible
-                    && root.capType !== "input")
-                    || ["jump"].includes(root.functionName)
+                    && root.capType !== Mouse.KWinWaylandBackend.AccelerationCapType.Input)
+                    || [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Jump
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "1.5"
@@ -388,7 +415,9 @@ KCMUtils.SimpleKCM {
                 id: exponentTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Exponent")
                 Layout.fillWidth: true
-                visible: ["power"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Power
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "0.05"
@@ -398,7 +427,9 @@ KCMUtils.SimpleKCM {
                 id: outputOffsetTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Output Offset")
                 Layout.fillWidth: true
-                visible: ["power"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Power
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "0"
@@ -408,7 +439,11 @@ KCMUtils.SimpleKCM {
                 id: inputOffsetTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Input Offset")
                 Layout.fillWidth: true
-                visible: ["linear", "classic", "natural"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Linear,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Classic,
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Natural
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "0"
@@ -418,7 +453,9 @@ KCMUtils.SimpleKCM {
                 id: powerTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Power")
                 Layout.fillWidth: true
-                visible: ["classic"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Classic
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "2"
@@ -428,7 +465,9 @@ KCMUtils.SimpleKCM {
                 id: limitTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Limit")
                 Layout.fillWidth: true
-                visible: ["natural"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.Natural
+                    ].includes(root.accelerationFunction)
 
                 validator: DoubleValidator {}
                 text: "1.5"
@@ -437,7 +476,9 @@ KCMUtils.SimpleKCM {
             Kirigami.InlineMessage {
                 Kirigami.FormData.isSection: true
                 Layout.fillWidth: true
-                visible: ["lookUpTable"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.LookUpTable
+                    ].includes(root.accelerationFunction)
 
                 text: i18ndc("kcmmouse","@inlinemessage", "Libinput custom acceleration profile function points. One number per line.")
             }
@@ -447,7 +488,9 @@ KCMUtils.SimpleKCM {
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Points")
                 Kirigami.FormData.labelAlignment: Qt.AlignTop
                 Layout.fillWidth: true
-                visible: ["lookUpTable"].includes(root.functionName)
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.LookUpTable
+                    ].includes(root.accelerationFunction)
 
                 text: "0.0\n1.0"
                 color: (lookUpTablePoints.length >= 2 && lookUpTablePoints.length <= 64)

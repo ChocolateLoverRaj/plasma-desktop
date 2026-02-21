@@ -164,24 +164,24 @@ void KWinWaylandBackend::setButtonMapping(const QVariantMap &mapping)
     }
 }
 
-QVariantMap KWinWaylandBackend::computeCustomAccelerationGraphs(const QString &functionName,
-                                                                const bool gain,
-                                                                const double inputOffset,
-                                                                const double outputOffset,
-                                                                const double acceleration,
-                                                                const double decayRate,
-                                                                const double gamma,
-                                                                const double motivity,
-                                                                const double power,
-                                                                const double scale,
-                                                                const double exponent,
-                                                                const double limit,
-                                                                const double syncSpeed,
-                                                                const double smooth,
-                                                                const double capInput,
-                                                                const double capOutput,
-                                                                const QString &capType,
-                                                                const QList<double> &lookUpTablePoints)
+QVariantMap KWinWaylandBackend::computeAccelerationGraphs(const AccelerationFunction accelerationFunction,
+                                                          const bool gain,
+                                                          const double inputOffset,
+                                                          const double outputOffset,
+                                                          const double acceleration,
+                                                          const double decayRate,
+                                                          const double gamma,
+                                                          const double motivity,
+                                                          const double power,
+                                                          const double scale,
+                                                          const double exponent,
+                                                          const double limit,
+                                                          const double syncSpeed,
+                                                          const double smooth,
+                                                          const double capInput,
+                                                          const double capOutput,
+                                                          const AccelerationCapType capType,
+                                                          const QList<double> &lookUpTablePoints)
 {
     constexpr qsizetype LIBINPUT_ACCEL_NPOINTS_MAX = 64;
     QList<double> sensitivityPoints{};
