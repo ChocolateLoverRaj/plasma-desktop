@@ -18,6 +18,8 @@
 #include <QStringList>
 
 #include "logging.h"
+#include "rawaccel/accel-classic.hpp"
+#include "rawaccel/rawaccel-base.hpp"
 
 KWinWaylandBackend::KWinWaylandBackend()
     : InputBackend()
@@ -160,6 +162,93 @@ void KWinWaylandBackend::setButtonMapping(const QVariantMap &mapping)
         m_buttonMapping = mapping;
         Q_EMIT buttonMappingChanged();
     }
+}
+
+QVariantMap KWinWaylandBackend::computeCustomAccelerationGraphs(const QString &functionName,
+                                                                const bool gain,
+                                                                const double inputOffset,
+                                                                const double outputOffset,
+                                                                const double acceleration,
+                                                                const double decayRate,
+                                                                const double gamma,
+                                                                const double motivity,
+                                                                const double power,
+                                                                const double scale,
+                                                                const double exponent,
+                                                                const double limit,
+                                                                const double syncSpeed,
+                                                                const double smooth,
+                                                                const double capInput,
+                                                                const double capOutput,
+                                                                const QString &capType,
+                                                                const QList<double> &lookUpTablePoints)
+{
+    constexpr qsizetype LIBINPUT_ACCEL_NPOINTS_MAX = 64;
+    QList<double> sensitivityPoints{};
+    QList<double> velocityPoints{};
+    QList<double> gainPoints{};
+    sensitivityPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+    velocityPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+    gainPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+
+    rawaccel::accel_args args{
+        // .mode = rawaccel::accel_mode::noaccel,
+        .gain = gain,
+
+        .input_offset = inputOffset,
+        .output_offset = outputOffset,
+        .acceleration = acceleration,
+        .decay_rate = decayRate,
+        .gamma = gamma,
+        .motivity = motivity,
+        .exponent_classic = power,
+        .scale = scale,
+        .exponent_power = exponent,
+        .limit = limit,
+        .sync_speed = syncSpeed,
+        .smooth = smooth,
+
+        .cap = {capInput, capOutput},
+        // .cap_mode = rawaccel::cap_mode::out,
+    };
+
+    // args.mode = TODO;
+    // args.cap_mode = TODO,
+
+    std::function<double(double x, const rawaccel::accel_args &args)> rawaccelFunction;
+    rawaccelFunction = rawaccel::classic<rawaccel::LEGACY>{args};
+
+    const double starter = 1; // Helper.GetSensitivityFactor(settings)
+
+    double lastInputMagnitude = 0;
+    double lastOutputMagnitude = 0;
+
+    auto round_to_digits = [](double value, int digits) -> double {
+        const double factor = std::pow(10.0, digits);
+        return std::round(value * factor) / factor;
+    };
+
+    const double max = 64.0;
+    const double stepSize = 64.0 / max;
+    for (int i = 0; i < 64; ++i) {
+        const double inputVelocity = std::lerp(0.0, max, static_cast<double>(i) / 63.0);
+        const double outMagnitude = inputVelocity * rawaccelFunction(inputVelocity, args);
+        const double inDiff = round_to_digits(inputVelocity - lastInputMagnitude, 5);
+        const double outDiff = round_to_digits(outMagnitude - lastOutputMagnitude, 5);
+        const double ratio = (inputVelocity > 0.0) ? (outMagnitude / inputVelocity) : (0.0);
+        const double slope = (inDiff > 0) ? (outDiff / inDiff) : (starter);
+
+        sensitivityPoints << ratio;
+        velocityPoints << outMagnitude;
+        gainPoints << slope;
+    }
+
+    QVariantMap graphs{};
+    graphs.insert(QStringLiteral(u"stepSize"), QVariant::fromValue(1.0));
+    graphs.insert(QStringLiteral(u"sensitivity"), QVariant::fromValue(sensitivityPoints));
+    graphs.insert(QStringLiteral(u"velocity"), QVariant::fromValue(velocityPoints));
+    graphs.insert(QStringLiteral(u"gain"), QVariant::fromValue(gainPoints));
+    return graphs;
 }
 
 void KWinWaylandBackend::onDeviceAdded(QString sysName)

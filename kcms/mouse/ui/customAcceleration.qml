@@ -79,6 +79,75 @@ KCMUtils.SimpleKCM {
         return points;
     }
 
+    function updateGraphs(): void {
+        const graphs = root.backend.computeCustomAccelerationGraphs(
+            functionName,
+            gain,
+            inputOffset,
+            outputOffset,
+            acceleration,
+            decayRate,
+            gamma,
+            motivity,
+            power,
+            scale,
+            exponent,
+            limit,
+            syncSpeed,
+            smooth,
+            capInput,
+            capOutput,
+            capType,
+            lookUpTablePoints
+        );
+
+        updateGraph(sensitivityChart, sensitivitySeries, graphs.stepSize, graphs.sensitivity);
+        updateGraph(velocityChart, velocitySeries, graphs.stepSize, graphs.velocity);
+        updateGraph(gainChart, gainSeries, graphs.stepSize, graphs.gain);
+    }
+
+    function updateGraph(chart: ChartView, series: LineSeries, stepSize: double, values: list<double>): void {
+        series.clear();
+        let x = 0;
+        let maxY = 0;
+        for (let i = 0; i < values.length; ++i) {
+            x = i * stepSize;
+            const y = values[i];
+            maxY = Math.max(y, maxY);
+            series.append(x, y);
+        }
+        chart.axisX(series).max = x;
+        chart.axisY(series).max = maxY;
+    }
+
+    onFunctionNameChanged: graphsUpdateTimer.restart()
+    onGainChanged: graphsUpdateTimer.restart()
+    onInputOffsetChanged: graphsUpdateTimer.restart()
+    onOutputOffsetChanged: graphsUpdateTimer.restart()
+    onAccelerationChanged: graphsUpdateTimer.restart()
+    onDecayRateChanged: graphsUpdateTimer.restart()
+    onGammaChanged: graphsUpdateTimer.restart()
+    onMotivityChanged: graphsUpdateTimer.restart()
+    onPowerChanged: graphsUpdateTimer.restart()
+    onScaleChanged: graphsUpdateTimer.restart()
+    onExponentChanged: graphsUpdateTimer.restart()
+    onLimitChanged: graphsUpdateTimer.restart()
+    onSyncSpeedChanged: graphsUpdateTimer.restart()
+    onSmoothChanged: graphsUpdateTimer.restart()
+    onCapInputChanged: graphsUpdateTimer.restart()
+    onCapOutputChanged: graphsUpdateTimer.restart()
+    onCapTypeChanged: graphsUpdateTimer.restart()
+    onLookUpTablePointsChanged: graphsUpdateTimer.restart()
+
+    Timer {
+        id: graphsUpdateTimer
+        interval: 50
+        repeat: false
+        running: false
+        triggeredOnStart: false
+        onTriggered: updateGraphs();
+    }
+
     title: i18ndc("kcmmouse", "@title", "Custom Acceleration Profile")
 
     header: Header {
@@ -407,8 +476,7 @@ KCMUtils.SimpleKCM {
                 theme: charts.chartTheme
 
                 LineSeries {
-                    XYPoint { x: 0; y: 0 }
-                    XYPoint { x: 1; y: 1 }
+                    id: sensitivitySeries
                 }
             }
             ChartView {
@@ -422,8 +490,7 @@ KCMUtils.SimpleKCM {
                 theme: charts.chartTheme
 
                 LineSeries {
-                    XYPoint { x: 0; y: 0 }
-                    XYPoint { x: 1; y: 1 }
+                    id: velocitySeries
                 }
             }
             ChartView {
@@ -437,8 +504,7 @@ KCMUtils.SimpleKCM {
                 theme: charts.chartTheme
 
                 LineSeries {
-                    XYPoint { x: 0; y: 0 }
-                    XYPoint { x: 1; y: 1 }
+                    id: gainSeries
                 }
             }
         }

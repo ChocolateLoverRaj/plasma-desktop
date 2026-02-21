@@ -35,6 +35,25 @@ public:
     QVariantMap buttonMapping() const override;
     void setButtonMapping(const QVariantMap &mapping) override;
 
+    Q_INVOKABLE QVariantMap computeCustomAccelerationGraphs(const QString &functionName,
+                                                            const bool gain,
+                                                            const double inputOffset,
+                                                            const double outputOffset,
+                                                            const double acceleration,
+                                                            const double decayRate,
+                                                            const double gamma,
+                                                            const double motivity,
+                                                            const double power,
+                                                            const double scale,
+                                                            const double exponent,
+                                                            const double limit,
+                                                            const double syncSpeed,
+                                                            const double smooth,
+                                                            const double capInput,
+                                                            const double capOutput,
+                                                            const QString &capType,
+                                                            const QList<double> &lookUpTablePoints);
+
 private Q_SLOTS:
     void onDeviceAdded(QString);
     void onDeviceRemoved(QString);
