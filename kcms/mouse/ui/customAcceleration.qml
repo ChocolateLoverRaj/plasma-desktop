@@ -42,6 +42,42 @@ KCMUtils.SimpleKCM {
     readonly property double capInput: capInputTextField.text
     readonly property double capOutput: capOutputTextField.text
     readonly property string capType: capTypeCombobox.currentValue?.capType
+    readonly property list<double> lookUpTablePoints: parsePoints(lookUpTablePointsTextArea.text)
+
+    function parsePoints(inputString: string): list<double> {
+        const locale1 = root.locale;
+        const locale2 = Qt.locale("C");
+
+        if (typeof inputString !== 'string') {
+            return [];
+        }
+
+        const lines = inputString.split('\n');
+        const points = [];
+
+        for (let line of lines) {
+            const trimmed = line.trim();
+            if (trimmed === '') {
+                return [];
+            }
+
+            let num = 0.0
+            try {
+                num = Number.fromLocaleString(locale1, trimmed);
+            } catch (error) {
+                try {
+                    num = Number.fromLocaleString(locale1, trimmed);
+                } catch (error) {
+                    return [];
+                }
+            }
+            if (!isFinite(num)) {
+                return [];
+            }
+            points.push(num);
+        }
+        return points;
+    }
 
     title: i18ndc("kcmmouse", "@title", "Custom Acceleration Profile")
 
@@ -345,6 +381,9 @@ KCMUtils.SimpleKCM {
                 visible: ["lookUpTable"].includes(root.functionName)
 
                 text: "0.0\n1.0"
+                color: (lookUpTablePoints.length >= 2 && lookUpTablePoints.length <= 64)
+                    ? palette.text
+                    : Kirigami.Theme.negativeTextColor
             }
         }
 
