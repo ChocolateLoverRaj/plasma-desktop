@@ -42,9 +42,9 @@ KCMUtils.SimpleKCM {
     readonly property double capInput: capInputTextField.text
     readonly property double capOutput: capOutputTextField.text
     readonly property string capType: capTypeCombobox.currentValue?.capType
-    readonly property list<double> lookUpTablePoints: parsePoints(lookUpTablePointsTextArea.text)
+    readonly property list<double> lookUpTablePoints: parseLutPoints(lookUpTablePointsTextArea.text)
 
-    function parsePoints(inputString: string): list<double> {
+    function parseLutPoints(inputString: string): list<double> {
         const locale1 = root.locale;
         const locale2 = Qt.locale("C");
 
