@@ -70,7 +70,8 @@ public:
                                                       const double capInput,
                                                       const double capOutput,
                                                       const AccelerationCapType capType,
-                                                      const QList<double> &lookUpTablePoints);
+                                                      const QList<double> &lookUpTablePoints,
+                                                      const double lookUpTableStepSize);
 
 private Q_SLOTS:
     void onDeviceAdded(QString);

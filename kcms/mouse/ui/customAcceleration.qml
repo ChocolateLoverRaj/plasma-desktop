@@ -1,4 +1,4 @@
-/*
+ /*
     SPDX-FileCopyrightText: 2018 Roman Gilg <subdiff@gmail.com>
     SPDX-FileCopyrightText: 2018 Furkan Tokac <furkantokac34@gmail.com>
     SPDX-FileCopyrightText: 2024 Jakob Petsovits <jpetso@petsovits.com>
@@ -42,6 +42,7 @@ KCMUtils.SimpleKCM {
     readonly property double capInput: capInputTextField.text
     readonly property double capOutput: capOutputTextField.text
     readonly property int capType: capTypeCombobox.currentValue?.capType
+    readonly property double lookUpTableStepSize: lookUpTableStepSizeTextField.text
     readonly property list<double> lookUpTablePoints: parseLutPoints(lookUpTablePointsTextArea.text)
 
     function parseLutPoints(inputString: string): list<double> {
@@ -98,7 +99,8 @@ KCMUtils.SimpleKCM {
             capInput,
             capOutput,
             capType,
-            lookUpTablePoints
+            lookUpTablePoints,
+            lookUpTableStepSize
         );
 
         updateGraph(sensitivityChart, sensitivitySeries, graphs.stepSize, graphs.sensitivity);
@@ -138,6 +140,7 @@ KCMUtils.SimpleKCM {
     onCapOutputChanged: graphsUpdateTimer.restart()
     onCapTypeChanged: graphsUpdateTimer.restart()
     onLookUpTablePointsChanged: graphsUpdateTimer.restart()
+    onLookUpTableStepSizeChanged: graphsUpdateTimer.restart()
 
     Timer {
         id: graphsUpdateTimer
@@ -167,15 +170,6 @@ KCMUtils.SimpleKCM {
             QQC2.TextField {
                 id: sensMultiplierTextField
                 Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Sens Multiplier")
-                Layout.fillWidth: true
-
-                validator: DoubleValidator {}
-                text: "1"
-            }
-
-            QQC2.TextField {
-                id: stepSizeTextField
-                Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Step Size")
                 Layout.fillWidth: true
 
                 validator: DoubleValidator {}
@@ -481,6 +475,18 @@ KCMUtils.SimpleKCM {
                     ].includes(root.accelerationFunction)
 
                 text: i18ndc("kcmmouse","@inlinemessage", "Libinput custom acceleration profile function points. One number per line.")
+            }
+
+            QQC2.TextField {
+                id: lookUpTableStepSizeTextField
+                Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Step Size")
+                Layout.fillWidth: true
+                visible: [
+                        Mouse.KWinWaylandBackend.AccelerationFunction.LookUpTable
+                    ].includes(root.accelerationFunction)
+
+                validator: DoubleValidator {}
+                text: "1"
             }
 
             QQC2.TextArea {
