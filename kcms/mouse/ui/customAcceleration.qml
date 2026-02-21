@@ -282,12 +282,12 @@ KCMUtils.SimpleKCM {
                     required property int index
 
                     width: parent.width
-                    text: model[linearCapTypeCombobox.textRole]
-                    palette.text: linearCapTypeCombobox.palette.text
-                    palette.highlightedText: linearCapTypeCombobox.palette.highlightedText
-                    font.weight: linearCapTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
-                    highlighted: linearCapTypeCombobox.highlightedIndex === index
-                    hoverEnabled: linearCapTypeCombobox.hoverEnabled
+                    text: model[capTypeCombobox.textRole]
+                    palette.text: capTypeCombobox.palette.text
+                    palette.highlightedText: capTypeCombobox.palette.highlightedText
+                    font.weight: capTypeCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
+                    highlighted: capTypeCombobox.highlightedIndex === index
+                    hoverEnabled: capTypeCombobox.hoverEnabled
                 }
             }
 
