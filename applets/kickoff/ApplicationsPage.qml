@@ -15,6 +15,39 @@ import org.kde.plasma.extras as PlasmaExtras
 BasePage {
     id: root
 
+    property bool flashFavorite: false
+
+    // Flash favorites when adding one.
+    SequentialAnimation {
+        id: flashFavoriteAnimation
+        loops: 2
+        alwaysRunToEnd: true
+
+        PropertyAction {
+            target: root
+            property: "flashFavorite"
+            value: true
+        }
+        PauseAnimation {
+            duration: Kirigami.Units.longDuration
+        }
+        PropertyAction {
+            target: root
+            property: "flashFavorite"
+            value: false
+        }
+        PauseAnimation {
+            duration: Kirigami.Units.longDuration
+        }
+    }
+
+    Connections {
+        target: kickoff.rootModel.favoritesModel
+        function onFavoriteAdded() : void {
+            flashFavoriteAnimation.restart();
+        }
+    }
+
     sideBarComponent: KickoffListView {
         id: sideBar
         focus: true // needed for Loaders
@@ -30,7 +63,7 @@ BasePage {
                 // I have to do this for it to actually fill the item for some reason
                 anchors.fill: parent
                 active: false
-                hovered: sideBarDelegate.mouseArea.containsMouse
+                hovered: sideBarDelegate.mouseArea.containsMouse || (root.flashFavorite && sideBarDelegate.index === 0)
                 visible: !Plasmoid.configuration.switchCategoryOnHover
                     && !sideBarDelegate.isSeparator && !sideBarDelegate.ListView.isCurrentItem
                     && hovered
