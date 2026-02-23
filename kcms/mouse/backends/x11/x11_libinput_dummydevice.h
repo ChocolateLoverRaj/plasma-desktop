@@ -162,6 +162,26 @@ public:
         m_pointerAccelerationProfileAdaptive.set(set);
     }
 
+    // Custom acceleration profile is Wayland-only (KWin D-Bus), not supported on X11
+    bool supportsPointerAccelerationProfileCustom() const override
+    {
+        return false;
+    }
+    bool pointerAccelerationProfileCustom() const override
+    {
+        return false;
+    }
+    void setPointerAccelerationProfileCustom([[maybe_unused]] bool set) override
+    {
+    }
+    QString pointerAccelerationCustomPointsMotion() const override
+    {
+        return {};
+    }
+    void setPointerAccelerationCustomPointsMotion([[maybe_unused]] const QString &points) override
+    {
+    }
+
     //
     // scrolling
     bool supportsNaturalScroll() const override
