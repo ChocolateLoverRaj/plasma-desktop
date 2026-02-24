@@ -67,8 +67,10 @@ void FilteredShortcutsModel::setFilter(const QString &filter)
     if (filter == m_filter) {
         return;
     }
+    invalidate();
+    beginFilterChange();
     m_filter = filter;
-    invalidateFilter();
+    endFilterChange();
     Q_EMIT filterChanged();
 }
 
@@ -82,8 +84,10 @@ void FilteredShortcutsModel::setShowsLaunchAction(bool value)
     if (m_showsLaunchAction == value) {
         return;
     }
+    invalidate();
+    beginFilterChange();
     m_showsLaunchAction = value;
-    invalidateFilter();
+    endFilterChange();
     Q_EMIT showsLaunchActionChanged();
 }
 
