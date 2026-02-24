@@ -332,7 +332,14 @@ KCM.AbstractKCM {
                         }
                     }
 
-                    onCurrentItemChanged: dm.rootIndex = kcm.filteredModel.index(currentIndex, 0)
+                    onCurrentItemChanged: {
+                        const newRootIndex = kcm.filteredModel.index(currentIndex, 0)
+                        if (newRootIndex.valid) {
+                            dm.rootIndex = newRootIndex;
+                        } else {
+                            currentIndex = -1;
+                        }
+                    }
                     onCurrentIndexChanged: {
                         shortcutsList.selectedIndex = -1;
                     }
