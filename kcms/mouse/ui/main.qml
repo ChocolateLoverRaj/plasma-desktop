@@ -32,6 +32,141 @@ KCMUtils.SimpleKCM {
         return (device?.supportedButtons ?? 0) & ~(Qt.LeftButton | Qt.RightButton | Qt.MiddleButton);
     }
 
+    QtObject {
+        id: internal
+
+        property string devicePointerAccelerationProfile: "";
+        property double devicePointerAccelerationCustomStepSize: 1.0;
+        property list<double> devicePointerAccelerationCustomPoints: [0.0, 1.0];
+        readonly property double inputStepSize: configureCustomAccelerationStepSizeTextField.text
+        readonly property list<double> inputPoints: parseInputPoints(configureCustomAccelerationPointsTextField.text)
+
+        function updateProfile(): void {
+            if (!root.device) {
+                return;
+            }
+
+            const trueCount = root.device.pointerAccelerationProfileFlat
+                            + root.device.pointerAccelerationProfileAdaptive
+                            + root.device.pointerAccelerationProfileCustom;
+            if (trueCount !== 1) {
+                return;
+            }
+
+            if (root.device.pointerAccelerationProfileFlat) {
+                internal.devicePointerAccelerationProfile = "flat";
+            } else if (root.device.pointerAccelerationProfileAdaptive) {
+                internal.devicePointerAccelerationProfile = "adaptive";
+            } else if (root.device.pointerAccelerationProfileCustom) {
+                internal.devicePointerAccelerationProfile = "custom";
+            }
+        }
+
+        function updatePoints(): void {
+            if (!root.device) {
+                return;
+            }
+
+            let result = parseMotionString(device.pointerAccelerationCustomMotion);
+            if (!result.success) {
+                result = parseMotionString(device.pointerAccelerationCustomFallback);
+                if (!result.success) {
+                    return;
+                }
+            }
+            internal.devicePointerAccelerationCustomStepSize = result.stepSize;
+            internal.devicePointerAccelerationCustomPoints = result.points;
+        }
+
+        function parseMotionString(motion: string): var {
+            const data = motion.split(':');
+            if (data.length !== 2) {
+                return { success: false, stepSize: 0, points: [] };
+            }
+
+            const stepSize = parseFloat(data[0]);
+            if (!isFinite(stepSize)) {
+                return { success: false, stepSize: 0, points: [] };
+            }
+
+            let points = [];
+            const pointStrings = data[1].split(',');
+            for (const pointString of pointStrings) {
+                const pointValue = parseFloat(pointString);
+                if (!isFinite(pointValue)) {
+                    return { success: false, stepSize: 0, points: [] };
+                }
+                points.push(pointValue);
+            }
+
+            return { success: true, stepSize: stepSize, points: points };
+        }
+
+        function formatMotionString(stepSize: double, points: list<double>): string {
+            return `${stepSize}:${points.join(',')}`;
+        }
+
+        function parseInputPoints(inputString: string): list<double> {
+            const locale1 = root.locale;
+            const locale2 = Qt.locale("C");
+
+            if (typeof inputString !== 'string') {
+                return [];
+            }
+
+            const blocks = inputString.split(/[ \;\:\s]+/);
+            const points = [];
+
+            for (let block of blocks) {
+                const trimmed = block.trim();
+                if (trimmed === '') {
+                    return [];
+                }
+
+                let num = 0.0
+                try {
+                    num = Number.fromLocaleString(locale1, trimmed);
+                } catch (error) {
+                    try {
+                        num = Number.fromLocaleString(locale1, trimmed);
+                    } catch (error) {
+                        return [];
+                    }
+                }
+                if (!isFinite(num)) {
+                    return [];
+                }
+                points.push(num);
+            }
+            return points;
+        }
+    }
+
+    Connections {
+        target: root.device
+        Component.onCompleted: {
+            internal.updateProfile();
+            internal.updatePoints();
+        }
+
+        function onPointerAccelerationProfileFlatChanged(): void {
+            internal.updateProfile();
+        }
+        function onPointerAccelerationProfileAdaptiveChanged(): void {
+            internal.updateProfile();
+        }
+        function onPointerAccelerationProfileCustomChanged(): void {
+            internal.updateProfile();
+        }
+
+        function onPointerAccelerationCustomFallbackChanged(): void {
+            internal.updatePoints();
+        }
+        function oPointerAccelerationCustomMotionChanged(): void {
+            internal.updatePoints();
+        }
+    }
+
     actions: Kirigami.Action  {
         icon.name: "input-mouse-click-left-symbolic"
         text: i18ndc("kcmmouse", "@action:button", "Configure Extra Buttons…")
@@ -141,9 +276,56 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
+        QQC2.ButtonGroup {
+            buttons: accelProfile.children
+            onCheckedButtonChanged: {
+                root.device.pointerAccelerationProfileFlat = accelProfileFlat.checked
+                root.device.pointerAccelerationProfileAdaptive = accelProfileAdaptive.checked
+                root.device.pointerAccelerationProfileCustom = accelProfileCustom.checked
+            }
+        }
+
+        // Pointer acceleration profile
+        RowLayout {
+            id: accelProfile
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@label:combobox", "Pointer acceleration profile:")
+
+            QQC2.RadioButton {
+                id: accelProfileFlat
+                text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Flat")
+                checked: internal.devicePointerAccelerationProfile === "flat"
+                // onToggled: if (checked) accelProfileColumn.setAccelProfile("flat")
+            }
+
+            QQC2.RadioButton {
+                id: accelProfileAdaptive
+                text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Adaptive")
+                checked: internal.devicePointerAccelerationProfile === "adaptive"
+                // onToggled: if (checked) accelProfileColumn.setAccelProfile("adaptive")
+            }
+
+            QQC2.RadioButton {
+                id: accelProfileCustom
+                text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Custom")
+                visible: root.device?.supportsPointerAccelerationProfileCustom ?? false
+                checked: internal.devicePointerAccelerationProfile === "custom"
+                // onToggled: if (checked) accelProfileColumn.setAccelProfile("custom")
+            }
+
+            Kirigami.ContextualHelpButton {
+                toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "<body>The profile decides the general method of pointer acceleration. libinput currently supports three profiles: \“adaptive\”, \“flat\” and \“custom\”."
+                + "<ul><li>The adaptive profile is the default profile for all devices and takes the current speed of the device into account when deciding on acceleration.</li>"
+                + "<li>The flat profile is simply a constant factor applied to all device deltas, regardless of the speed of motion.</li>"
+                + "<li>The custom profile allows the user to define a custom acceleration function, giving full control over accelerations behavior at different speed.</li></ul><br/>"
+                + "See libinput documentation for more information.</body>")
+            }
+        }
+
         // Acceleration
         RowLayout {
             id: accelSpeed
+            visible: !configureCustomAccelerationPointsTextField.visible
 
             Kirigami.FormData.label: i18ndc("kcmmouse", "@label:slider and @label:spinbox", "Pointer speed:")
             Layout.fillWidth: true
@@ -218,28 +400,27 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        RowLayout {
-            Kirigami.FormData.buddyFor: accelProfileEnabled
-            spacing: Kirigami.Units.smallSpacing
+        // Custom acceleration points
+        QQC2.TextField {
+            id: configureCustomAccelerationStepSizeTextField
+            Layout.fillWidth: true
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Step Size:")
+            visible: configureCustomAccelerationPointsTextField.visible
 
-            QQC2.CheckBox {
-                id: accelProfileEnabled
-                text: i18ndc("kcmmouse", "@option:check", "Enable pointer acceleration")
-                enabled: root.device?.supportsPointerAccelerationProfileAdaptive ?? false
-                visible: enabled
-                checked: enabled && !(root.device?.pointerAccelerationProfileFlat ?? false)
+            validator: DoubleValidator {}
+            text: internal.devicePointerAccelerationCustomStepSize
+        }
+        QQC2.TextField {
+            id: configureCustomAccelerationPointsTextField
+            Layout.fillWidth: true
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@label:textfield", "Points:")
 
-                onToggled: {
-                    if (root.device) {
-                        root.device.pointerAccelerationProfileFlat = !checked
-                        root.device.pointerAccelerationProfileAdaptive = checked
-                    }
-                }
-            }
-
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "When enabled, pointer travel distance increases with faster movement speed.")
-            }
+            visible: root.device && root.device.pointerAccelerationProfileCustom
+            text: internal.devicePointerAccelerationCustomPoints.join(";")
+            color: (internal.inputPoints.length >= 2 && internal.inputPoints.length <= 64)
+                ? palette.text
+                : Kirigami.Theme.negativeTextColor
+            onEditingFinished: if (root.device) root.device.pointerAccelerationCustomMotion = internal.formatMotionString(internal.inputStepSize, internal.inputPoints)
         }
 
 
