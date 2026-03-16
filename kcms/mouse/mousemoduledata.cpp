@@ -18,6 +18,9 @@ MouseModuleData::MouseModuleData(QObject *parent)
 
 void MouseModuleData::updateRelevance()
 {
+    if (!backend) {
+        return;
+    }
     bool relevant = m_backend->deviceCount() > 0;
     setRelevant(relevant);
 }
