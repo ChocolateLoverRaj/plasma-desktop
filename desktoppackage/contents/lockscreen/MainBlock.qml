@@ -62,7 +62,7 @@ SessionManagementScreen {
             Layout.fillWidth: true
             text: PasswordSync.password
 
-            placeholderText: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")
+            placeholderText: authenticator.promptForSecret || i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")
             focus: true
             enabled: !authenticator.graceLocked
 
