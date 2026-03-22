@@ -567,6 +567,16 @@ PlasmaCore.ToolTipArea {
             enabled: true
 
             source: task.model.decoration
+
+             // Subtle hover/press scale
+            scale: leftTapHandler.pressed || task.highlighted ? 1.09 : 1.0
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 100
+                    easing.type: Easing.OutQuad
+                }
+            }
         }
 
         states: [
