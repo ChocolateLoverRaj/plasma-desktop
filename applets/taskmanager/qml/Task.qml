@@ -573,7 +573,7 @@ PlasmaCore.ToolTipArea {
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: 100
+                    duration: Kirigami.Units.shortDuration
                     easing.type: Easing.OutQuad
                 }
             }
