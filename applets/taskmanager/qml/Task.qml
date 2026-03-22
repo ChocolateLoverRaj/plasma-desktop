@@ -568,8 +568,8 @@ PlasmaCore.ToolTipArea {
 
             source: task.model.decoration
 
-             // Subtle hover/press scale
-            scale: leftTapHandler.pressed || task.highlighted ? 1.09 : 1.0
+            // Subtle press scale down
+            scale: leftTapHandler.pressed ? 0.9 : 1
 
             Behavior on scale {
                 NumberAnimation {
