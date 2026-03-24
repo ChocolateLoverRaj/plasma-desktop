@@ -279,6 +279,7 @@ ColumnLayout {
                 && root.index !== -1 // Avoid loading when the instance is going to be destroyed
             asynchronous: true
             visible: active
+            opacity: filteredThumbnailLoader.active ? 0 : 1
             anchors.fill: hoverHandler
             // Indent a little bit so that neither the thumbnail nor the drop
             // shadow can cover up the highlight
@@ -339,11 +340,13 @@ ColumnLayout {
                 && KWindowSystem.isPlatformWayland
                 && root.index !== -1
             asynchronous: true
+            opacity: filteredThumbnailLoader.active ? 0 : 1
             //In a loader since we might not have PipeWire available yet (WITH_PIPEWIRE could be undefined in plasma-workspace/libtaskmanager/declarative/taskmanagerplugin.cpp)
             source: "PipeWireThumbnail.qml"
         }
 
         Loader {
+            id: filteredThumbnailLoader
             active: Plasmoid.configuration.showToolTips
                 && (((pipeWireLoader.item as PipeWireThumbnail)?.hasThumbnail ?? false) || (thumbnailLoader.status === Loader.Ready && !root.isMinimized))
             asynchronous: true
@@ -351,14 +354,6 @@ ColumnLayout {
             anchors.fill: pipeWireLoader.active ? pipeWireLoader : thumbnailLoader
 
             sourceComponent: Item {
-                KDEGraphicalEffects.Lanczos {
-                    id: lanczosThumbnail
-                    anchors.fill: parent
-                    source: thumbnailSourceItem.activeThumbnailItem
-                    sourceSize: thumbnailSourceItem.activeThumbnailSourceSize
-                    visible: false
-                }
-
                 GE.DropShadow {
                     anchors.fill: parent
                     horizontalOffset: 0
@@ -367,6 +362,13 @@ ColumnLayout {
                     samples: Math.round(radius * 1.5)
                     color: "Black"
                     source: lanczosThumbnail
+                }
+
+                KDEGraphicalEffects.Lanczos {
+                    id: lanczosThumbnail
+                    anchors.fill: parent
+                    source: thumbnailSourceItem.activeThumbnailItem
+                    sourceSize: thumbnailSourceItem.activeThumbnailSourceSize
                 }
             }
         }
