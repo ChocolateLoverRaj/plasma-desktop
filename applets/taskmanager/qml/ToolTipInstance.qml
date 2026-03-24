@@ -279,7 +279,6 @@ ColumnLayout {
                 && root.index !== -1 // Avoid loading when the instance is going to be destroyed
             asynchronous: true
             visible: active
-            opacity: filteredThumbnailLoader.active ? 0 : 1
             anchors.fill: hoverHandler
             // Indent a little bit so that neither the thumbnail nor the drop
             // shadow can cover up the highlight
@@ -340,7 +339,6 @@ ColumnLayout {
                 && KWindowSystem.isPlatformWayland
                 && root.index !== -1
             asynchronous: true
-            opacity: filteredThumbnailLoader.active ? 0 : 1
             //In a loader since we might not have PipeWire available yet (WITH_PIPEWIRE could be undefined in plasma-workspace/libtaskmanager/declarative/taskmanagerplugin.cpp)
             source: "PipeWireThumbnail.qml"
         }
