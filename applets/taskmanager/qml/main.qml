@@ -154,7 +154,8 @@ PlasmoidItem {
             return launcherCount + startupsWithLaunchers;
         }
 
-        screenGeometry: Plasmoid.containment.screenGeometry
+        virtualDesktop: virtualDesktopInfo.currentDesktop
+        screenGeometry: Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
         activity: activityInfo.currentActivity
 
         filterByCurrentVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
