@@ -141,7 +141,7 @@ PlasmoidItem {
         showDesktop: (Plasmoid.configuration.currentDesktopSelected === 1)
 
         showOnlyCurrentScreen: Plasmoid.configuration.showOnlyCurrentScreen
-        screenGeometry: Plasmoid.containment.screenGeometry
+        screenGeometry: Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
 
         pagerType: root.isActivityPager ? PagerModel.Activities : PagerModel.VirtualDesktops
     }

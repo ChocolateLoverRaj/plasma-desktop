@@ -155,7 +155,8 @@ PlasmoidItem {
         }
 
         virtualDesktop: virtualDesktopInfo.currentDesktop
-        screenGeometry: Plasmoid.containment.screenGeometry
+        screenGeometry: Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
+
         activity: activityInfo.currentActivity
 
         filterByVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
