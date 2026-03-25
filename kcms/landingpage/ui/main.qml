@@ -167,16 +167,34 @@ KCMUtils.SimpleKCM {
 
             QQC2.Slider {
                 id: slider
+
+                // Map from slider value (simple integer) to an animation
+                // duration factor. This allows controlling the exact values for
+                // the slider.
+                property var valueMapping: [
+                    8,
+                    4,
+                    2,
+                    1,
+                    0.5,
+                    0.25,
+                    0,
+                ]
+
                 Layout.fillWidth: true
-                from: -4
-                to: 4
-                stepSize: 0.5
+                from: 0
+                to: valueMapping.length - 1
+                stepSize: 1
+                Kirigami.StyleHints.tickMarkStepSize: 1
+
                 snapMode: QQC2.Slider.SnapAlways
-                onMoved: kcm.globalsSettings.animationDurationFactor =
-                    (value === to) ? 0 : (1.0 / Math.pow(2, value))
-                value: (kcm.globalsSettings.animationDurationFactor === 0)
-                    ? slider.to
-                    : -(Math.log(kcm.globalsSettings.animationDurationFactor) / Math.log(2))
+
+                onMoved: kcm.globalsSettings.animationDurationFactor = valueMapping[value]
+                value: {
+                    let factor = kcm.globalsSettings.animationDurationFactor
+                    let index = valueMapping.findIndex(item => item <= factor)
+                    return index >= 0 ? index : valueMapping.length - 1
+                }
 
                 Accessible.name: i18nc("@title:slider", "Animation speed:")
 
