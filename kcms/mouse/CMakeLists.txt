@@ -80,6 +80,7 @@ target_link_libraries(kcm_mouse PRIVATE
 )
 
 add_subdirectory(backends)
+add_subdirectory(rawaccel)
 
 ########### install files ###############
 

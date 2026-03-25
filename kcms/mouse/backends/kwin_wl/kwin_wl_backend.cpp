@@ -18,6 +18,13 @@
 #include <QStringList>
 
 #include "logging.h"
+#include "rawaccel/accel-classic.hpp"
+#include "rawaccel/accel-jump.hpp"
+#include "rawaccel/accel-natural.hpp"
+#include "rawaccel/accel-noaccel.hpp"
+#include "rawaccel/accel-power.hpp"
+#include "rawaccel/accel-synchronous.hpp"
+#include "rawaccel/rawaccel-base.hpp"
 
 KWinWaylandBackend::KWinWaylandBackend()
     : InputBackend()
@@ -160,6 +167,174 @@ void KWinWaylandBackend::setButtonMapping(const QVariantMap &mapping)
         m_buttonMapping = mapping;
         Q_EMIT buttonMappingChanged();
     }
+}
+
+QVariantMap KWinWaylandBackend::computeAccelerationGraphs(const AccelerationFunction accelerationFunction,
+                                                          const bool gain,
+                                                          const double inputOffset,
+                                                          const double outputOffset,
+                                                          const double acceleration,
+                                                          const double decayRate,
+                                                          const double gamma,
+                                                          const double motivity,
+                                                          const double power,
+                                                          const double scale,
+                                                          const double exponent,
+                                                          const double limit,
+                                                          const double syncSpeed,
+                                                          const double smooth,
+                                                          const double capInput,
+                                                          const double capOutput,
+                                                          const AccelerationCapType capType,
+                                                          const QList<double> &lookUpTablePoints,
+                                                          const double lookUpTableStepSize)
+{
+    constexpr qsizetype LIBINPUT_ACCEL_NPOINTS_MAX = 64;
+    QList<double> sensitivityPoints{};
+    QList<double> velocityPoints{};
+    QList<double> gainPoints{};
+    sensitivityPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+    velocityPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+    gainPoints.reserve(LIBINPUT_ACCEL_NPOINTS_MAX);
+
+    rawaccel::accel_args args{
+        .gain = gain,
+
+        .input_offset = inputOffset,
+        .output_offset = outputOffset,
+        .acceleration = acceleration,
+        .decay_rate = decayRate,
+        .gamma = gamma,
+        .motivity = motivity,
+        .exponent_classic = power,
+        .scale = scale,
+        .exponent_power = exponent,
+        .limit = limit,
+        .sync_speed = syncSpeed,
+        .smooth = smooth,
+
+        .cap = {capInput, capOutput},
+    };
+
+    switch (capType) {
+    case (AccelerationCapType::Input):
+        args.cap.y = 1.5;
+        args.cap_mode = rawaccel::cap_mode::in;
+        break;
+    case (AccelerationCapType::Output):
+        args.cap.x = 15;
+        args.cap_mode = rawaccel::cap_mode::out;
+        break;
+    case (AccelerationCapType::Both):
+        args.cap_mode = rawaccel::cap_mode::io;
+        break;
+    }
+
+    std::function<double(double x, const rawaccel::accel_args &args)> rawaccelFunction;
+    switch (accelerationFunction) {
+    case AccelerationFunction::Linear:
+        args.mode = rawaccel::accel_mode::classic;
+        args.exponent_classic = 2.0;
+        if (gain) {
+            rawaccelFunction = rawaccel::classic<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::classic<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::Classic:
+        args.mode = rawaccel::accel_mode::classic;
+        if (gain) {
+            rawaccelFunction = rawaccel::classic<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::classic<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::Jump:
+        args.mode = rawaccel::accel_mode::jump;
+        if (gain) {
+            rawaccelFunction = rawaccel::jump<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::jump<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::Natural:
+        args.mode = rawaccel::accel_mode::natural;
+        if (gain) {
+            rawaccelFunction = rawaccel::natural<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::natural<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::Synchronous:
+        args.mode = rawaccel::accel_mode::synchronous;
+        if (gain) {
+            rawaccelFunction = rawaccel::activation_framework<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::activation_framework<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::Power:
+        args.mode = rawaccel::accel_mode::power;
+        if (gain) {
+            rawaccelFunction = rawaccel::power<rawaccel::GAIN>{args};
+        } else {
+            rawaccelFunction = rawaccel::power<rawaccel::LEGACY>{args};
+        }
+        break;
+    case AccelerationFunction::LookUpTable: {
+        args.mode = rawaccel::accel_mode::lookup;
+        constexpr qsizetype maxPoints = std::min(LIBINPUT_ACCEL_NPOINTS_MAX, static_cast<qsizetype>(rawaccel::LUT_RAW_DATA_CAPACITY / 2));
+        const qsizetype pointCount = std::min(lookUpTablePoints.length(), maxPoints);
+        if (pointCount < 2) {
+            rawaccelFunction = rawaccel::accel_noaccel{};
+        } else {
+            args.gain = true;
+            args.length = pointCount * 2;
+            for (qsizetype i = 0; i < pointCount; ++i) {
+                args.data[i * 2] = i * lookUpTableStepSize + 0.001;
+                args.data[i * 2 + 1] = lookUpTablePoints[i];
+            }
+            rawaccelFunction = rawaccel::lookup{args};
+        }
+        break;
+    }
+    case AccelerationFunction::Off:
+        args.mode = rawaccel::accel_mode::noaccel;
+        rawaccelFunction = rawaccel::accel_noaccel{};
+        break;
+    }
+
+    const double starter = 1; // Helper.GetSensitivityFactor(settings)
+
+    double lastInputMagnitude = 0;
+    double lastOutputMagnitude = 0;
+
+    auto round_to_digits = [](double value, int digits) -> double {
+        const double factor = std::pow(10.0, digits);
+        return std::round(value * factor) / factor;
+    };
+
+    const double max = 64.0;
+    const double stepSize = 64.0 / max;
+    for (int i = 0; i < 64; ++i) {
+        const double inputVelocity = std::lerp(0.0, max, static_cast<double>(i) / 63.0);
+        const double outMagnitude = inputVelocity * rawaccelFunction(inputVelocity, args);
+        const double inDiff = round_to_digits(inputVelocity - lastInputMagnitude, 5);
+        const double outDiff = round_to_digits(outMagnitude - lastOutputMagnitude, 5);
+        const double ratio = (inputVelocity > 0.0) ? (outMagnitude / inputVelocity) : (0.0);
+        const double slope = (inDiff > 0) ? (outDiff / inDiff) : (starter);
+
+        sensitivityPoints << ratio;
+        velocityPoints << outMagnitude;
+        gainPoints << slope;
+    }
+
+    QVariantMap graphs{};
+    graphs.insert(QStringLiteral(u"stepSize"), QVariant::fromValue(1.0));
+    graphs.insert(QStringLiteral(u"sensitivity"), QVariant::fromValue(sensitivityPoints));
+    graphs.insert(QStringLiteral(u"velocity"), QVariant::fromValue(velocityPoints));
+    graphs.insert(QStringLiteral(u"gain"), QVariant::fromValue(gainPoints));
+    return graphs;
 }
 
 void KWinWaylandBackend::onDeviceAdded(QString sysName)

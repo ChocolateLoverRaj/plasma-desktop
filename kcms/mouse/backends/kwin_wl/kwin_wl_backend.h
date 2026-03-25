@@ -21,6 +21,24 @@ class KWinWaylandBackend : public InputBackend
     Q_OBJECT
 
 public:
+    enum class AccelerationFunction {
+        Linear,
+        Classic,
+        Jump,
+        Natural,
+        Synchronous,
+        Power,
+        LookUpTable,
+        Off,
+    };
+    Q_ENUM(AccelerationFunction)
+    enum class AccelerationCapType {
+        Input,
+        Output,
+        Both,
+    };
+    Q_ENUM(AccelerationCapType)
+
     explicit KWinWaylandBackend();
     ~KWinWaylandBackend();
 
@@ -34,6 +52,26 @@ public:
 
     QVariantMap buttonMapping() const override;
     void setButtonMapping(const QVariantMap &mapping) override;
+
+    Q_INVOKABLE QVariantMap computeAccelerationGraphs(const AccelerationFunction accelerationFunction,
+                                                      const bool gain,
+                                                      const double inputOffset,
+                                                      const double outputOffset,
+                                                      const double acceleration,
+                                                      const double decayRate,
+                                                      const double gamma,
+                                                      const double motivity,
+                                                      const double power,
+                                                      const double scale,
+                                                      const double exponent,
+                                                      const double limit,
+                                                      const double syncSpeed,
+                                                      const double smooth,
+                                                      const double capInput,
+                                                      const double capOutput,
+                                                      const AccelerationCapType capType,
+                                                      const QList<double> &lookUpTablePoints,
+                                                      const double lookUpTableStepSize);
 
 private Q_SLOTS:
     void onDeviceAdded(QString);

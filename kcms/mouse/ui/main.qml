@@ -141,6 +141,128 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
+        // Pointer acceleration profile
+        RowLayout {
+            id: accelProfile
+
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@label:combobox", "Pointer acceleration profile:")
+            Layout.fillWidth: true
+
+            spacing: Kirigami.Units.smallSpacing
+            QQC2.ComboBox {
+                id: accelProfileCombobox
+
+                //TODO how do qml defined enums work?
+                enum AccelerationProfile {
+                    Flat,
+                    Adaptive,
+                    Custom
+                }
+
+                property string devicePointerAccelerationProfile: "";
+                Connections {
+                    target: root.device
+                    Component.onCompleted: {
+                        updateProfile();
+                    }
+                    function onPointerAccelerationProfileFlatChanged(): void {
+                        updateProfile();
+                    }
+                    function onPointerAccelerationProfileAdaptiveChanged(): void {
+                        updateProfile();
+                    }
+                    function onPointerAccelerationProfileCustomChanged(): void {
+                        updateProfile();
+                    }
+                    function updateProfile(): void {
+                        if (!root.device) {
+                            return;
+                        }
+
+                        const trueCount = root.device.pointerAccelerationProfileFlat
+                                        + root.device.pointerAccelerationProfileAdaptive
+                                        + root.device.pointerAccelerationProfileCustom;
+                        if (trueCount !== 1) {
+                            return;
+                        }
+
+                        if (root.device.pointerAccelerationProfileFlat) {
+                            accelProfileCombobox.devicePointerAccelerationProfile = "flat";
+                        } else if (root.device.pointerAccelerationProfileAdaptive) {
+                            accelProfileCombobox.devicePointerAccelerationProfile = "adaptive";
+                        } else if (root.device.pointerAccelerationProfileCustom) {
+                            accelProfileCombobox.devicePointerAccelerationProfile = "custom";
+                        }
+                    }
+                }
+
+                model: [
+                    {
+                        text: i18ndc("kcmmouse", "@item:inlistbox", "flat"),
+                        enabled: root.device && root.device.supportsPointerAccelerationProfileFlat,
+                        // profile: root.AccelerationProfile.Flat,
+                        profile: "flat",
+                    },
+                    {
+                        text: i18ndc("kcmmouse", "@item:inlistbox", "adaptive"),
+                        enabled: root.device && root.device.supportsPointerAccelerationProfileAdaptive,
+                        // profile: AccelerationProfile.Adaptive,
+                        profile: "adaptive",
+                    },
+                    {
+                        text: i18ndc("kcmmouse", "@item:inlistbox", "custom"),
+                        enabled: root.device && root.device.supportsPointerAccelerationProfileCustom,
+                        // profile: AccelerationProfile.Custom,
+                        profile: "custom",
+                    },
+                ]
+
+                textRole: "text"
+
+                delegate: QQC2.ItemDelegate {
+                    required property var model
+                    required property int index
+
+                    width: parent.width
+                    text: model[accelProfileCombobox.textRole]
+                    palette.text: accelProfileCombobox.palette.text
+                    palette.highlightedText: accelProfileCombobox.palette.highlightedText
+                    font.weight: accelProfileCombobox.currentIndex === index ? Font.DemiBold : Font.Normal
+                    highlighted: accelProfileCombobox.highlightedIndex === index
+                    hoverEnabled: accelProfileCombobox.hoverEnabled
+
+                    enabled: model.enabled
+                }
+
+                currentIndex: {
+                    for (var i = 0; i < model.length; i++) {
+                        if (model[i].profile === devicePointerAccelerationProfile) {
+                            return i;
+                        }
+                    }
+                    return -1;
+                }
+
+                onActivated: {
+                    if (!root.device) {
+                        return;
+                    }
+                    const profile = currentValue.profile;
+                    root.device.pointerAccelerationProfileFlat = (profile === "flat")
+                    root.device.pointerAccelerationProfileAdaptive = (profile === "adaptive")
+                    root.device.pointerAccelerationProfileCustom = (profile === "custom")
+                }
+            }
+
+            Kirigami.ContextualHelpButton {
+                toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "<body>The profile decides the general method of pointer acceleration. libinput currently supports three profiles: \“adaptive\”, \“flat\” and \“custom\”."
+                + "<ul><li>The adaptive profile is the default profile for all devices and takes the current speed of the device into account when deciding on acceleration.</li>"
+                + "<li>The flat profile is simply a constant factor applied to all device deltas, regardless of the speed of motion.</li>"
+                + "<li>The custom profile allows the user to define a custom acceleration function, giving full control over accelerations behavior at different speed.</li></ul><br/>"
+                + "See libinput documentation for more information.</body>")
+            }
+        }
+
         // Acceleration
         RowLayout {
             id: accelSpeed
@@ -156,6 +278,16 @@ KCMUtils.SimpleKCM {
                 }
             }
 
+            QQC2.Button {
+                id: configureCustomAccelerationButton
+                visible: root.device && root.device.pointerAccelerationProfileCustom
+                text: i18ndc("kcmmouse", "@label:button", "Configure Acceleration Curve…")
+                icon.name: "configure"
+                onClicked: source => {
+                    root.KCMUtils.ConfigModule.push("customAcceleration.qml");
+                }
+            }
+
             QQC2.Slider {
                 id: accelSpeedSlider
                 Layout.fillWidth: true
@@ -164,6 +296,7 @@ KCMUtils.SimpleKCM {
                 to: 11
                 stepSize: 1
                 enabled: root.device?.supportsPointerAcceleration ?? false
+                visible: !configureCustomAccelerationButton.visible
 
                 // convert libinput pointer acceleration range [-1, 1] to slider range [1, 11]
                 value: enabled && root.device ? Math.round(6 + root.device.pointerAcceleration / 0.2) : 0
@@ -186,6 +319,7 @@ KCMUtils.SimpleKCM {
                 stepSize: 1
                 editable: true
                 enabled: root.device?.supportsPointerAcceleration ?? false
+                visible: accelSpeedSlider.visible
 
                 // if existing configuration or another application set a value with more than 2 decimals
                 // we reduce the precision to 2
@@ -215,30 +349,6 @@ KCMUtils.SimpleKCM {
                 valueFromText: function(text, locale) {
                     return Number.fromLocaleString(locale, text) * 100
                 }
-            }
-        }
-
-        RowLayout {
-            Kirigami.FormData.buddyFor: accelProfileEnabled
-            spacing: Kirigami.Units.smallSpacing
-
-            QQC2.CheckBox {
-                id: accelProfileEnabled
-                text: i18ndc("kcmmouse", "@option:check", "Enable pointer acceleration")
-                enabled: root.device?.supportsPointerAccelerationProfileAdaptive ?? false
-                visible: enabled
-                checked: enabled && !(root.device?.pointerAccelerationProfileFlat ?? false)
-
-                onToggled: {
-                    if (root.device) {
-                        root.device.pointerAccelerationProfileFlat = !checked
-                        root.device.pointerAccelerationProfileAdaptive = checked
-                    }
-                }
-            }
-
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "When enabled, pointer travel distance increases with faster movement speed.")
             }
         }
 
