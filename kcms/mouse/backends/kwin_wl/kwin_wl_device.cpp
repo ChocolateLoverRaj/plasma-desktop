@@ -84,6 +84,11 @@ bool KWinWaylandDevice::init()
     success &= valueLoader(m_pointerAcceleration);
     success &= valueLoader(m_pointerAccelerationProfileFlat);
     success &= valueLoader(m_pointerAccelerationProfileAdaptive);
+    // custom acceleration (optional, requires KWin with custom acceleration profile support)
+    valueLoader(m_supportsPointerAccelerationProfileCustom);
+    valueLoader(m_defaultPointerAccelerationProfileCustom);
+    valueLoader(m_pointerAccelerationProfileCustom);
+    valueLoader(m_pointerAccelerationCustomPointsMotion);
     // natural scroll
     success &= valueLoader(m_supportsNaturalScroll);
     success &= valueLoader(m_naturalScrollEnabledByDefault);
@@ -107,6 +112,7 @@ bool KWinWaylandDevice::defaults()
     m_pointerAcceleration.set(m_defaultPointerAcceleration);
     m_pointerAccelerationProfileFlat.set(m_defaultPointerAccelerationProfileFlat);
     m_pointerAccelerationProfileAdaptive.set(m_defaultPointerAccelerationProfileAdaptive);
+    m_pointerAccelerationProfileCustom.set(m_defaultPointerAccelerationProfileCustom);
     // scrolling
     m_naturalScroll.set(m_naturalScrollEnabledByDefault);
     m_scrollFactor.set(1.0);
@@ -127,6 +133,8 @@ bool KWinWaylandDevice::save()
     success &= valueWriter(m_pointerAcceleration);
     success &= valueWriter(m_pointerAccelerationProfileFlat);
     success &= valueWriter(m_pointerAccelerationProfileAdaptive);
+    success &= valueWriter(m_pointerAccelerationProfileCustom);
+    success &= valueWriter(m_pointerAccelerationCustomPointsMotion);
     // scrolling
     success &= valueWriter(m_naturalScroll);
     success &= valueWriter(m_scrollFactor);
@@ -145,6 +153,8 @@ bool KWinWaylandDevice::isSaveNeeded() const
         || m_pointerAcceleration.isSaveNeeded() //
         || m_pointerAccelerationProfileFlat.isSaveNeeded() //
         || m_pointerAccelerationProfileAdaptive.isSaveNeeded() //
+        || m_pointerAccelerationProfileCustom.isSaveNeeded() //
+        || m_pointerAccelerationCustomPointsMotion.isSaveNeeded() //
         // scrolling
         || m_naturalScroll.isSaveNeeded() //
         || m_scrollFactor.isSaveNeeded() //

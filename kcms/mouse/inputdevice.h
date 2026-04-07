@@ -46,6 +46,12 @@ class InputDevice : public QObject
     Q_PROPERTY(bool pointerAccelerationProfileAdaptive READ pointerAccelerationProfileAdaptive WRITE setPointerAccelerationProfileAdaptive NOTIFY
                    pointerAccelerationProfileAdaptiveChanged FINAL)
 
+    Q_PROPERTY(bool supportsPointerAccelerationProfileCustom READ supportsPointerAccelerationProfileCustom CONSTANT FINAL)
+    Q_PROPERTY(bool pointerAccelerationProfileCustom READ pointerAccelerationProfileCustom WRITE setPointerAccelerationProfileCustom NOTIFY
+                   pointerAccelerationProfileCustomChanged FINAL)
+    Q_PROPERTY(QString pointerAccelerationCustomPointsMotion READ pointerAccelerationCustomPointsMotion WRITE setPointerAccelerationCustomPointsMotion NOTIFY
+                   pointerAccelerationCustomPointsMotionChanged FINAL)
+
     //
     // scrolling
     Q_PROPERTY(bool supportsNaturalScroll READ supportsNaturalScroll CONSTANT FINAL)
@@ -108,6 +114,14 @@ public:
     virtual bool pointerAccelerationProfileAdaptive() const = 0;
     virtual void setPointerAccelerationProfileAdaptive(bool set) = 0;
 
+    virtual bool supportsPointerAccelerationProfileCustom() const = 0;
+
+    virtual bool pointerAccelerationProfileCustom() const = 0;
+    virtual void setPointerAccelerationProfileCustom(bool set) = 0;
+
+    virtual QString pointerAccelerationCustomPointsMotion() const = 0;
+    virtual void setPointerAccelerationCustomPointsMotion(const QString &points) = 0;
+
     //
     // scrolling
     virtual bool supportsNaturalScroll() const = 0;
@@ -134,6 +148,8 @@ Q_SIGNALS:
     void pointerAccelerationChanged();
     void pointerAccelerationProfileFlatChanged();
     void pointerAccelerationProfileAdaptiveChanged();
+    void pointerAccelerationProfileCustomChanged();
+    void pointerAccelerationCustomPointsMotionChanged();
     void enabledChanged();
     void middleEmulationChanged();
     void naturalScrollChanged();

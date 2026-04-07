@@ -160,6 +160,31 @@ public:
         m_pointerAccelerationProfileAdaptive.set(set);
     }
 
+    bool supportsPointerAccelerationProfileCustom() const override
+    {
+        return m_supportsPointerAccelerationProfileCustom.val;
+    }
+
+    bool pointerAccelerationProfileCustom() const override
+    {
+        return m_pointerAccelerationProfileCustom.val;
+    }
+
+    void setPointerAccelerationProfileCustom(bool set) override
+    {
+        m_pointerAccelerationProfileCustom.set(set);
+    }
+
+    QString pointerAccelerationCustomPointsMotion() const override
+    {
+        return m_pointerAccelerationCustomPointsMotion.val;
+    }
+
+    void setPointerAccelerationCustomPointsMotion(const QString &points) override
+    {
+        m_pointerAccelerationCustomPointsMotion.set(points);
+    }
+
     //
     // scrolling
     bool supportsNaturalScroll() const override
@@ -304,6 +329,13 @@ private:
     Prop<bool> m_pointerAccelerationProfileAdaptive{this,
                                                     u"pointerAccelerationProfileAdaptive"_s,
                                                     &KWinWaylandDevice::pointerAccelerationProfileAdaptiveChanged};
+
+    Prop<bool> m_supportsPointerAccelerationProfileCustom{this, u"supportsPointerAccelerationProfileCustom"_s};
+    Prop<bool> m_defaultPointerAccelerationProfileCustom{this, u"defaultPointerAccelerationProfileCustom"_s};
+    Prop<bool> m_pointerAccelerationProfileCustom{this, u"pointerAccelerationProfileCustom"_s, &KWinWaylandDevice::pointerAccelerationProfileCustomChanged};
+    Prop<QString> m_pointerAccelerationCustomPointsMotion{this,
+                                                          u"pointerAccelerationCustomPointsMotion"_s,
+                                                          &KWinWaylandDevice::pointerAccelerationCustomPointsMotionChanged};
 
     //
     // scrolling

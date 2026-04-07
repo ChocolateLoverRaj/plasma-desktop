@@ -28,6 +28,42 @@ KCMUtils.SimpleKCM {
 
     readonly property Mouse.InputDevice device: backend.inputDevices[KCMUtils.ConfigModule.currentDeviceIndex] ?? null
 
+    readonly property var curvePresets: [
+        "5:0,2.5,6,11,18,26,34,42,50",         // Dynamic
+        "5:0,4.25,9.5,15,22,30,39,49,60",      // Linear
+        "5:0,3.5,8,13,20,25,30,35,40",         // Gentle
+        "5:0,3.5,10,19.5,32,50,75,105,140",    // Aggressive
+    ]
+    property string customCurveData: ""
+
+    function detectPreset(curveStr: string): int {
+        for (var i = 0; i < curvePresets.length; i++) {
+            if (curvePresets[i] === curveStr) return i
+        }
+        return -1
+    }
+    onDeviceChanged: {
+        if (accelCurve) {
+            var curveStr = device?.pointerAccelerationCustomPointsMotion ?? ""
+            if (curveStr.length === 0) {
+                // No curve set — default to Dynamic
+                var dynPreset = curvePresets[0]
+                accelCurve.loadCurve(dynPreset)
+                if (device) device.pointerAccelerationCustomPointsMotion = dynPreset
+                presetCombo.currentIndex = 0
+            } else {
+                accelCurve.loadCurve(curveStr)
+                var idx = detectPreset(curveStr)
+                if (idx >= 0) {
+                    presetCombo.currentIndex = idx
+                } else {
+                    customCurveData = curveStr
+                    presetCombo.currentIndex = root.curvePresets.length
+                }
+            }
+        }
+    }
+
     function supportsExtraButtons(device: Mouse.InputDevice): bool {
         return (device?.supportedButtons ?? 0) & ~(Qt.LeftButton | Qt.RightButton | Qt.MiddleButton);
     }
@@ -219,27 +255,114 @@ KCMUtils.SimpleKCM {
             }
         }
 
-        RowLayout {
-            Kirigami.FormData.buddyFor: accelProfileEnabled
+        // Acceleration profile selection
+        ColumnLayout {
+            id: accelProfileColumn
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@title:group", "Acceleration profile:")
+            visible: root.device?.supportsPointerAccelerationProfileAdaptive ?? false
             spacing: Kirigami.Units.smallSpacing
 
-            QQC2.CheckBox {
-                id: accelProfileEnabled
-                text: i18ndc("kcmmouse", "@option:check", "Enable pointer acceleration")
-                enabled: root.device?.supportsPointerAccelerationProfileAdaptive ?? false
-                visible: enabled
-                checked: enabled && !(root.device?.pointerAccelerationProfileFlat ?? false)
-
-                onToggled: {
-                    if (root.device) {
-                        root.device.pointerAccelerationProfileFlat = !checked
-                        root.device.pointerAccelerationProfileAdaptive = checked
-                    }
-                }
+            function setAccelProfile(profile: string): void {
+                if (!root.device) return
+                root.device.pointerAccelerationProfileAdaptive = (profile === "adaptive")
+                root.device.pointerAccelerationProfileFlat = (profile === "flat")
+                root.device.pointerAccelerationProfileCustom = (profile === "custom")
             }
 
-            Kirigami.ContextualHelpButton {
-                toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "When enabled, pointer travel distance increases with faster movement speed.")
+            QQC2.ButtonGroup {
+                id: accelProfileGroup
+            }
+
+            RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.RadioButton {
+                    id: accelProfileAdaptive
+                    text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Adaptive")
+                    QQC2.ButtonGroup.group: accelProfileGroup
+                    checked: root.device !== null
+                             && !(root.device?.pointerAccelerationProfileFlat ?? false)
+                             && !(root.device?.pointerAccelerationProfileCustom ?? false)
+                    onToggled: if (checked) accelProfileColumn.setAccelProfile("adaptive")
+                }
+
+                QQC2.RadioButton {
+                    id: accelProfileFlat
+                    text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Flat")
+                    QQC2.ButtonGroup.group: accelProfileGroup
+                    checked: root.device?.pointerAccelerationProfileFlat ?? false
+                    onToggled: if (checked) accelProfileColumn.setAccelProfile("flat")
+                }
+
+                QQC2.RadioButton {
+                    id: accelProfileCustom
+                    text: i18ndc("kcmmouse", "@option:radio acceleration profile", "Custom")
+                    QQC2.ButtonGroup.group: accelProfileGroup
+                    visible: root.device?.supportsPointerAccelerationProfileCustom ?? false
+                    checked: root.device?.pointerAccelerationProfileCustom ?? false
+                    onToggled: if (checked) accelProfileColumn.setAccelProfile("custom")
+                }
+
+                Kirigami.ContextualHelpButton {
+                    toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "Adaptive adjusts speed based on movement velocity. Flat applies a constant factor. Custom lets you define a sensitivity curve — at 1.0 the pointer matches your physical movement, below 1.0 it is slower, above 1.0 it is faster. The arrow shows that input speeds beyond the curve continue linearly.")
+                }
+            }
+        }
+
+        // Custom acceleration curve editor
+        AccelerationCurve {
+            id: accelCurve
+            visible: accelProfileCustom.checked && accelProfileCustom.visible
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@title:group", "Curve:")
+            curvePoints: root.device?.pointerAccelerationCustomPointsMotion ?? ""
+            liveSpeed: 0  // TODO: wire to KWin D-Bus speed interface when available
+            peakSpeed: 0
+            onCurveChanged: function(points) {
+                if (root.device) {
+                    root.device.pointerAccelerationCustomPointsMotion = points
+                }
+                var idx = root.detectPreset(points)
+                if (idx >= 0) {
+                    presetCombo.currentIndex = idx
+                } else {
+                    root.customCurveData = points
+                    presetCombo.currentIndex = root.curvePresets.length  // "Custom"
+                }
+            }
+        }
+
+        // Curve presets
+        QQC2.ComboBox {
+            id: presetCombo
+            visible: accelProfileCustom.checked && accelProfileCustom.visible
+            Kirigami.FormData.label: i18ndc("kcmmouse", "@label:combobox", "Preset:")
+            model: {
+                var m = [
+                    i18ndc("kcmmouse", "@item:inlistbox curve preset", "Dynamic"),
+                    i18ndc("kcmmouse", "@item:inlistbox curve preset", "Linear"),
+                    i18ndc("kcmmouse", "@item:inlistbox curve preset", "Gentle"),
+                    i18ndc("kcmmouse", "@item:inlistbox curve preset", "Aggressive")
+                ]
+                if (root.customCurveData.length > 0)
+                    m.push(i18ndc("kcmmouse", "@item:inlistbox curve preset", "Custom"))
+                return m
+            }
+            currentIndex: 0
+            onActivated: function(index) {
+                if (index === root.curvePresets.length && root.customCurveData.length > 0) {
+                    accelCurve.loadCurve(root.customCurveData)
+                    if (root.device)
+                        root.device.pointerAccelerationCustomPointsMotion = root.customCurveData
+                } else {
+                    var preset = root.curvePresets[index]
+                    if (preset) {
+                        accelCurve.loadCurve(preset)
+                        if (root.device)
+                            root.device.pointerAccelerationCustomPointsMotion = preset
+                    }
+                }
             }
         }
 
