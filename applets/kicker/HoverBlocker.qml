@@ -13,6 +13,7 @@ MouseArea {
     property bool mouseMoved: false
 
     hoverEnabled: true
+    cursorShape: undefined
     propagateComposedEvents: true // clicking should still work if hovering is blocked
 
     onPositionChanged: if (!mouseMoved) {
