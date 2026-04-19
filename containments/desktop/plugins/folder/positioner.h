@@ -24,6 +24,11 @@ class Positioner : public QAbstractItemModel
     Q_PROPERTY(FolderModel *folderModel READ folderModel WRITE setFolderModel NOTIFY folderModelChanged)
     Q_PROPERTY(int perStripe READ perStripe WRITE setPerStripe NOTIFY perStripeChanged)
     Q_PROPERTY(int optimalStripes MEMBER m_optimalStripes)
+    Q_PROPERTY(int lastFreeIndex READ lastFreeIndex NOTIFY lastFreeIndexChanged)
+    Q_PROPERTY(int realCount READ realCount NOTIFY realCountChanged)
+    Q_PROPERTY(int maxVisible READ maxVisible WRITE setMaxVisible NOTIFY maxVisibleChanged)
+    Q_PROPERTY(ViewMode viewMode READ viewMode WRITE setViewMode NOTIFY viewModeChanged)
+    Q_PROPERTY(bool overflowEnabled READ overflowEnabled WRITE setOverflowEnabled NOTIFY overflowEnabledChanged)
 
     struct PositionsHeader {
         int numStripes;
@@ -43,6 +48,13 @@ class Positioner : public QAbstractItemModel
     };
 
 public:
+    enum ViewMode {
+        DesktopView,
+        OverflowDialogView,
+        FolderDialogView
+    };
+    Q_ENUM(ViewMode)
+
     explicit Positioner(QObject *parent = nullptr);
     ~Positioner() override;
 
@@ -93,6 +105,7 @@ public:
      *         determine the first selected item.
      */
     Q_INVOKABLE int move(const QVariantList &moves, bool save = true);
+    Q_INVOKABLE int moveBounded(const QVariantList &moves, bool save = true);
 
     QHash<int, QByteArray> roleNames() const override;
 
@@ -122,11 +135,26 @@ public:
     }
 #endif
 
+    int lastFreeIndex() const;
+    int realCount() const;
+    int maxVisible() const;
+    void setMaxVisible(int max);
+    ViewMode viewMode() const;
+    void setViewMode(ViewMode mode);
+    bool overflowEnabled() const;
+    void setOverflowEnabled(bool enabled);
+
 Q_SIGNALS:
+    void realCountChanged();
+    void lastFreeIndexChanged();
     void enabledChanged() const;
     void folderModelChanged() const;
     void perStripeChanged() const;
     void appletChanged() const;
+    void maxVisibleChanged();
+    void viewModeChanged();
+    void overflowEnabledChanged();
+    void compacted();
 
 private Q_SLOTS:
     void sourceStatusChanged();
@@ -164,6 +192,10 @@ private:
     QByteArray prepareAndGetChangedPositionsJson();
     QPair<bool, bool> restoreChangedPositions();
     void maybeRestoreAndApplyChangedPositions(bool forceConvertAndSave);
+    void compactIfNeeded();
+    void reserveOverflowSlotIfNeeded();
+    void setLastFreeIndex(int value);
+    void updateLastFreeIndex();
 
     bool m_enabled;
     FolderModel *m_folderModel;
@@ -193,4 +225,8 @@ private:
     std::optional<QPair<QString, GridPosition>> m_toRename;
 
     friend class PositionerTest;
+    int m_maxVisible = -1;
+    int m_lastFreeIndex = -1;
+    ViewMode m_viewMode = DesktopView;
+    bool m_overflowEnabled = false;
 };

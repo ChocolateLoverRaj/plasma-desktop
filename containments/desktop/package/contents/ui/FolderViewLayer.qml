@@ -124,6 +124,10 @@ FocusScope {
             Plasmoid.configuration.iconSize = iconSize;
         }
 
+        onOverflowChanged: {
+            Plasmoid.configuration.enableOverflow = overflow;
+        }
+
         Component.onCompleted: {
             arrangement = Plasmoid.configuration.arrangement;
             alignment = Plasmoid.configuration.alignment;
@@ -133,6 +137,7 @@ FocusScope {
             sortDesc = Plasmoid.configuration.sortDesc;
             sortDirsFirst = Plasmoid.configuration.sortDirsFirst;
             iconSize = Plasmoid.configuration.iconSize;
+            overflow = Plasmoid.configuration.enableOverflow;
         }
     }
 
@@ -197,6 +202,10 @@ FocusScope {
 
         function onIconSizeChanged() {
             viewPropertiesMenu.iconSize = Plasmoid.configuration.iconSize;
+        }
+
+        function onEnableOverflowChanged() {
+            viewPropertiesMenu.overflow = Plasmoid.configuration.enableOverflow;
         }
     }
 

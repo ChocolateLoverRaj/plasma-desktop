@@ -33,6 +33,7 @@ Item {
     required property string displayWrapped
     required property var decoration
 
+    property var mapGridToFolderRow: (gridIdx) => positioner.map(gridIdx)
     property bool isOnRootView: false
 
     readonly property /*FolderViewDialog*/ Folder.SubDialog popupDialog: loader.item ? loader.item.popupDialog    : null
@@ -40,6 +41,7 @@ Item {
     readonly property Item labelArea:       loader.item ? loader.item.labelArea      : null
     readonly property Item actionsOverlay:  loader.item ? loader.item.actionsOverlay : null
     readonly property real contentHeight:   loader.item && !root.useListViewMode ? loader.item.contentHeight : null
+    readonly property Item frame:           loader.item ? loader.item.frame          : null
 
     Accessible.name: display
     Accessible.role: Accessible.Canvas
@@ -93,7 +95,7 @@ Item {
     function updateDragImage() {
         if (selected && !blank) {
             loader.grabToImage(result => {
-                dir.addItemDragImage(positioner.map(index), main.x + loader.x, main.y + loader.y, loader.width, loader.height, result.image);
+                dir.addItemDragImage(mapGridToFolderRow(index), main.x + loader.x, main.y + loader.y, loader.width, loader.height, result.image);
             });
         }
     }
@@ -112,6 +114,7 @@ Item {
             property alias iconArea: icon
             property alias labelArea: label
             property alias actionsOverlay: actions
+            property Item frame: frameLoader
             property alias toolTip: toolTip
             property /*FolderViewDialog*/ Folder.SubDialog popupDialog: null
             property Item popupButton: null
@@ -155,6 +158,7 @@ Item {
                     impl.popupDialog = folderViewDialogComponent.createObject(impl);
                     impl.popupDialog.visualParent = icon;
                     impl.popupDialog.url = Folder.DesktopSchemeHelper.getDesktopUrl(main.linkDestinationUrl);
+                    impl.popupDialog.viewMode = Folder.Positioner.FolderDialogView;
                     impl.popupDialog.visible = true;
                 }
             }
@@ -182,6 +186,7 @@ Item {
                             }
                         }
 
+                        const delegateItem = main;
                         Qt.callLater(() => {
                             // Workaround for Qt Bug: https://bugreports.qt.io/browse/QTBUG-117444
                             // In some cases the signal order is reversed:
@@ -193,8 +198,8 @@ Item {
                             // The solution is to call later and check again to make sure if we still contains
                             // mouse and next set the "hoveredItem". In this approach the "FolderView" sets the
                             // old "hoveredItem" to "null" and next we set it to the new item here.
-                            if (containsMouse && !main.blank) {
-                                main.GridView.view.hoveredItem = main;
+                            if (toolTip.containsMouse && !delegateItem.blank) {
+                                delegateItem.GridView.view.hoveredItem = delegateItem;
                             }
                         })
                     }
@@ -399,7 +404,7 @@ Item {
                         element: main.selected ? "remove" : "add"
 
                         onClicked: {
-                            dir.toggleSelected(positioner.map(main.index));
+                            dir.toggleSelected(mapGridToFolderRow(main.index));
                             main.GridView.view.currentIndex = main.index;
                         }
                     }
@@ -414,7 +419,7 @@ Item {
                         element: "open"
 
                         onClicked: {
-                            dir.setSelected(positioner.map(main.index));
+                            dir.setSelected(mapGridToFolderRow(main.index));
                             main.GridView.view.currentIndex = main.index;
                             main.openPopup();
                         }

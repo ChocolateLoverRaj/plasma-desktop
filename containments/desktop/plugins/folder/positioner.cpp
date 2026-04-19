@@ -140,6 +140,10 @@ void Positioner::setPerStripe(int perStripe)
                 } else if (!prevPositionsEmpty) {
                     m_deferRestoreChangedPositions = true;
                 }
+                if (m_folderModel && m_folderModel->status() == FolderModel::Ready) {
+                    updateLastFreeIndex();
+                    compactIfNeeded();
+                }
             } else {
                 m_deferRestoreChangedPositions = true;
             }
@@ -400,6 +404,7 @@ void Positioner::reset()
 
     m_positions.clear();
     updatePositionsList();
+    Q_EMIT realCountChanged();
     savePositionsConfig();
 }
 
@@ -534,6 +539,161 @@ int Positioner::move(const QVariantList &moves, bool save)
     return toIndices.constFirst();
 }
 
+int Positioner::moveBounded(const QVariantList &moves, bool save)
+{
+    struct RowMove {
+        int from;
+        int to;
+        int sourceRow;
+    };
+
+    if (m_folderModel->status() == FolderModel::Listing) {
+        m_deferMovePositions.append(moves);
+        return -1;
+    }
+
+    QList<int> fromIndices;
+    QList<int> toIndices;
+    QVariantList sourceRows;
+    QList<RowMove> actualMoves;
+
+    for (int i = 0; i < moves.count(); ++i) {
+        const int isFrom = (i % 2 == 0);
+        int v = moves[i].toInt();
+
+        if (isFrom) {
+            if (m_proxyToSource.contains(v)) {
+                sourceRows.append(m_proxyToSource.value(v));
+            } else {
+                sourceRows.append(-1);
+            }
+            fromIndices.append(v);
+        } else {
+            while (toIndices.contains(v) && moves[i - 1].toInt() != v) {
+                ++v;
+            }
+            if (v >= m_maxVisible) {
+                return -1;
+            }
+            toIndices.append(v);
+        }
+    }
+
+    const int oldCount = rowCount();
+    int newEnd = oldCount - 1;
+    int maxTo = -1;
+    QSet<int> toBeRemoved;
+
+    for (int i = 0; i < fromIndices.count(); ++i) {
+        const int from = fromIndices[i];
+        int to = toIndices[i];
+        const int sourceRow = sourceRows[i].toInt();
+
+        if (sourceRow == -1 || from == to) {
+            continue;
+        }
+
+        if (to == -1) {
+            to = firstFreeRow();
+
+            if (to == -1) {
+                to = lastRow() + 1;
+            }
+        }
+
+        if (to >= m_maxVisible) {
+            return -1;
+        }
+
+        auto hasOtherTarget = [&toIndices](int currentIndex, int target) {
+            for (int j = 0; j < toIndices.count(); ++j) {
+                if (j != currentIndex && toIndices[j] == target) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        auto isInvalidTarget = [&](int currentIndex, int fromPos, int target) {
+            const bool occupied = !isBlank(target) && fromPos != target;
+            const bool takenByOtherMove = hasOtherTarget(currentIndex, target);
+            const bool reservedOverflowSlot = m_overflowEnabled && m_viewMode == ViewMode::DesktopView && target == m_lastFreeIndex
+                && static_cast<int>(m_sourceToProxy.size()) > m_maxVisible;
+            return occupied || takenByOtherMove || reservedOverflowSlot;
+        };
+
+        if (isInvalidTarget(i, from, to)) {
+            while ((to < m_maxVisible) && isInvalidTarget(i, from, to)) {
+                to++;
+            }
+        }
+
+        if (to >= m_maxVisible) {
+            return -1;
+        }
+
+        toIndices[i] = to;
+
+        if (toBeRemoved.contains(to)) {
+            toBeRemoved.remove(to);
+        }
+
+        if (from == newEnd) {
+            for (int i = oldCount - 1; i >= 0 && (isBlank(i) || toBeRemoved.contains(i)); --i) {
+                newEnd = i;
+            }
+            toBeRemoved.insert(newEnd);
+        }
+        maxTo = std::max(maxTo, to);
+        newEnd = std::max(newEnd, maxTo);
+        actualMoves.append({from, to, sourceRow});
+    }
+
+    if (newEnd < oldCount - 1) {
+        beginRemoveRows(QModelIndex(), newEnd + 1, oldCount - 1);
+    } else if (newEnd > oldCount - 1 && !m_beginInsertRowsCalled) {
+        beginInsertRows(QModelIndex(), oldCount, newEnd);
+    }
+
+    for (const RowMove &move : std::as_const(actualMoves)) {
+        if (!toIndices.contains(move.from)) {
+            m_proxyToSource.remove(move.from);
+        }
+
+        updateMaps(move.to, move.sourceRow);
+
+        const QModelIndex &fromIdx = index(move.from, 0);
+        Q_EMIT dataChanged(fromIdx, fromIdx);
+
+        if (move.to < oldCount) {
+            const QModelIndex &toIdx = index(move.to, 0);
+            Q_EMIT dataChanged(toIdx, toIdx);
+        }
+
+        const QString url = m_folderModel->data(m_folderModel->index(move.sourceRow, 0), FolderModel::UrlRole).toString();
+        m_changedPositions[url] = std::nullopt;
+    }
+
+    if (newEnd < oldCount - 1) {
+        endRemoveRows();
+    } else if (newEnd > oldCount - 1) {
+        endInsertRows();
+        m_beginInsertRowsCalled = false;
+    }
+
+    m_folderModel->updateSelection(sourceRows, true);
+
+    updatePositionsList();
+    if (save) {
+        savePositionsConfig();
+        if (m_viewMode == ViewMode::DesktopView && m_overflowEnabled) {
+            compactIfNeeded();
+        }
+    }
+
+    return toIndices.isEmpty() ? -1 : toIndices.constFirst();
+}
+
 void Positioner::updatePositionsList(int perStripeForPositions)
 {
     if (m_enabled && screenInUse() && m_perStripe > 0) {
@@ -564,11 +724,23 @@ void Positioner::updatePositionsList(int perStripeForPositions)
 
 void Positioner::sourceStatusChanged()
 {
+    bool overflowRecalculated = false;
+
+    if (m_folderModel && m_folderModel->status() == FolderModel::Ready) {
+        updateLastFreeIndex();
+        compactIfNeeded();
+        overflowRecalculated = true;
+    }
+
     if (m_deferApplyPositions && m_folderModel->status() != FolderModel::Listing) {
         convertFolderModelData();
         // If no longer deferring positions, update them
         if (!m_deferApplyPositions) {
             updatePositionsList();
+            if (!overflowRecalculated) {
+                updateLastFreeIndex();
+                compactIfNeeded();
+            }
             if (m_deferRestoreChangedPositions) {
                 maybeRestoreAndApplyChangedPositions(false);
             }
@@ -771,10 +943,183 @@ void Positioner::sourceRowsInserted(const QModelIndex &parent, int first, int la
         loadAndApplyPositionsConfig();
         // Update positions to append the missing items
         updatePositionsList();
+        Q_EMIT realCountChanged();
+        updateLastFreeIndex();
+        compactIfNeeded();
         if (m_deferRestoreChangedPositions) {
             maybeRestoreAndApplyChangedPositions(false);
         }
     }
+}
+
+void Positioner::compactIfNeeded()
+{
+    if (m_viewMode != ViewMode::DesktopView || !m_overflowEnabled || !m_folderModel || m_maxVisible <= 0) {
+        return;
+    }
+
+    const int maxVisible = m_maxVisible;
+    const bool hasOverflow = m_sourceToProxy.size() > maxVisible;
+    QVariantList moves;
+
+    if (m_folderModel->sortMode() != -1) {
+        QList<int> slots;
+        slots.reserve(maxVisible);
+        for (int i = 0; i < maxVisible; ++i) {
+            if (hasOverflow && i == m_lastFreeIndex)
+                continue;
+            slots.append(i);
+        }
+
+        QList<int> visibleSources;
+        visibleSources.reserve(slots.size());
+        for (int i = 0; i < maxVisible; ++i) {
+            if (hasOverflow && i == m_lastFreeIndex)
+                continue;
+            if (!isBlank(i))
+                visibleSources.append(i);
+        }
+
+        for (int k = 0; k < visibleSources.size(); ++k) {
+            if (visibleSources[k] != slots[k]) {
+                moves << visibleSources[k] << slots[k];
+            }
+        }
+
+        int overflowPos = maxVisible;
+        for (int k = visibleSources.size(); k < slots.size(); ++k) {
+            while (overflowPos < rowCount() && isBlank(overflowPos))
+                ++overflowPos;
+            if (overflowPos >= rowCount())
+                break;
+            moves << overflowPos++ << slots[k];
+        }
+
+    } else {
+        QSet<int> reservedTargets;
+
+        for (int i = maxVisible; i < rowCount(); ++i) {
+            if (isBlank(i)) {
+                continue;
+            }
+
+            int freePos = -1;
+            for (int j = 0; j < maxVisible; ++j) {
+                if (hasOverflow && j == m_lastFreeIndex) {
+                    continue;
+                }
+                if (reservedTargets.contains(j)) {
+                    continue;
+                }
+                if (isBlank(j)) {
+                    freePos = j;
+                    break;
+                }
+            }
+            if (freePos == -1) {
+                break;
+            }
+
+            reservedTargets.insert(freePos);
+            moves << i << freePos;
+        }
+    }
+
+    if (!moves.isEmpty()) {
+        moveBounded(moves);
+        flushPendingChanges(false);
+        savePositionsConfig();
+        Q_EMIT compacted();
+    }
+}
+
+int Positioner::lastFreeIndex() const
+{
+    return m_lastFreeIndex;
+}
+
+void Positioner::setLastFreeIndex(int value)
+{
+    if (m_lastFreeIndex == value) {
+        return;
+    }
+
+    m_lastFreeIndex = value;
+    Q_EMIT lastFreeIndexChanged();
+}
+
+void Positioner::updateLastFreeIndex()
+{
+    if (!(m_viewMode == ViewMode::DesktopView && m_overflowEnabled && m_folderModel && m_maxVisible > 0)) {
+        setLastFreeIndex(-1);
+        return;
+    }
+
+    if (m_sourceToProxy.size() <= m_maxVisible) {
+        setLastFreeIndex(-1);
+        return;
+    }
+
+    const int targetIdx = m_maxVisible - 1;
+    setLastFreeIndex(targetIdx);
+    if (!isBlank(targetIdx)) {
+        reserveOverflowSlotIfNeeded();
+    }
+}
+
+int Positioner::realCount() const
+{
+    return m_sourceToProxy.size();
+}
+
+void Positioner::reserveOverflowSlotIfNeeded()
+{
+    if (m_viewMode != ViewMode::DesktopView || !m_overflowEnabled || !m_folderModel || m_maxVisible <= 0) {
+        return;
+    }
+
+    const int maxVisible = m_maxVisible;
+    const int itemCount = m_sourceToProxy.size();
+    if (itemCount <= maxVisible) {
+        return;
+    }
+
+    if (m_lastFreeIndex < 0 || m_lastFreeIndex >= maxVisible) {
+        return;
+    }
+
+    if (isBlank(m_lastFreeIndex)) {
+        return;
+    }
+
+    QVariantList moves;
+
+    if (m_folderModel->sortMode() != -1) {
+        for (int i = rowCount() - 1; i >= maxVisible; --i) {
+            if (!isBlank(i)) {
+                moves << i << (i + 1);
+            }
+        }
+        moves << m_lastFreeIndex << maxVisible;
+    } else {
+        int target = -1;
+        for (int i = maxVisible; i < rowCount(); ++i) {
+            if (isBlank(i)) {
+                target = i;
+                break;
+            }
+        }
+        if (target == -1) {
+            target = rowCount();
+        }
+        if (target < 0 || target == m_lastFreeIndex) {
+            return;
+        }
+        moves << m_lastFreeIndex << target;
+    }
+
+    move(moves);
+    flushPendingChanges(false);
 }
 
 void Positioner::sourceRowsMoved(const QModelIndex &sourceParent, int sourceStart, int sourceEnd, const QModelIndex &destinationParent, int destinationRow)
@@ -809,6 +1154,9 @@ void Positioner::sourceRowsRemoved(const QModelIndex &parent, int first, int las
         // We do not wait for defer here since we want this to happen instantly
         // due to this being user action
         updatePositionsList();
+        Q_EMIT realCountChanged();
+        updateLastFreeIndex();
+        compactIfNeeded();
     }
 }
 
@@ -820,6 +1168,11 @@ void Positioner::sourceLayoutChanged(const QList<QPersistentModelIndex> &parents
     // manual icon positions even after layout changes (e.g., after drag and drop).
     if (m_enabled && m_folderModel->sortMode() != -1) {
         initMaps();
+        if (!m_deferApplyPositions && screenInUse()) {
+            updatePositionsList();
+            updateLastFreeIndex();
+            compactIfNeeded();
+        }
     }
 
     Q_EMIT layoutChanged(QList<QPersistentModelIndex>(), hint);
@@ -874,10 +1227,16 @@ int Positioner::lastRow() const
 
 int Positioner::firstFreeRow() const
 {
+    const bool skipOverflow =
+        m_overflowEnabled && m_viewMode == ViewMode::DesktopView && m_lastFreeIndex >= 0 && static_cast<int>(m_sourceToProxy.size()) > m_maxVisible;
+
     if (!m_proxyToSource.isEmpty()) {
         int last = lastRow();
 
         for (int i = 0; i <= last; ++i) {
+            if (skipOverflow && i == m_lastFreeIndex) {
+                continue;
+            }
             if (!m_proxyToSource.contains(i)) {
                 return i;
             }
@@ -897,6 +1256,8 @@ void Positioner::convertFolderModelData()
         return;
     }
 
+    m_lastFreeIndex = -1;
+
     // Do not allow saving during this operation
     beginResetModel();
 
@@ -914,7 +1275,7 @@ void Positioner::convertFolderModelData()
 
     // Restore positions for items that still fit.
     for (auto &&[name, gridPos] : std::as_const(m_positions).asKeyValueRange()) {
-        if (gridPos.pos <= m_perStripe) {
+        if (gridPos.pos < m_perStripe) {
             if (!sourceIndices.contains(name)) {
                 continue;
             }
@@ -934,7 +1295,7 @@ void Positioner::convertFolderModelData()
 
     // Find new positions for items that didn't fit.
     for (auto &&[name, gridPos] : std::as_const(m_positions).asKeyValueRange()) {
-        if (gridPos.pos > m_perStripe) {
+        if (gridPos.pos >= m_perStripe) {
             if (!sourceIndices.contains(name)) {
                 continue;
             }
@@ -1017,8 +1378,12 @@ bool Positioner::screenInUse() const
 
 void Positioner::loadAndApplyPositionsConfig(const QString &resolution)
 {
-    const QString &resolutionToLoad = resolution.isEmpty() ? m_resolution : resolution;
-    if (m_applet && m_enabled && screenInUse() && !resolutionToLoad.isEmpty()) {
+    QString resolutionToLoad = resolution.isEmpty() ? m_resolution : resolution;
+    if (resolutionToLoad.isEmpty() && m_applet && m_viewMode == ViewMode::OverflowDialogView) {
+        resolutionToLoad = m_applet->config().group(QStringLiteral("General")).readEntry(QStringLiteral("lastResolution"));
+    }
+    const bool canLoadForView = screenInUse() || m_viewMode == ViewMode::OverflowDialogView;
+    if (m_applet && m_enabled && canLoadForView && !resolutionToLoad.isEmpty()) {
         // The old configuration has commas with escape characters, so clean up those from the config
         auto confdata = loadConfigData();
         const QJsonDocument doc = QJsonDocument::fromJson(confdata.toUtf8());
@@ -1302,6 +1667,59 @@ void Positioner::onItemRenamed(const QString &filename, const QString &newFilena
 void Positioner::onListingCompleted()
 {
     savePositionsConfig();
+}
+
+int Positioner::maxVisible() const
+{
+    return m_maxVisible;
+}
+
+void Positioner::setMaxVisible(int max)
+{
+    if (m_maxVisible == max)
+        return;
+
+    m_maxVisible = max;
+    Q_EMIT maxVisibleChanged();
+
+    if (!m_folderModel || m_folderModel->status() != FolderModel::Ready) {
+        return;
+    }
+    updateLastFreeIndex();
+    compactIfNeeded();
+}
+
+Positioner::ViewMode Positioner::viewMode() const
+{
+    return m_viewMode;
+}
+
+void Positioner::setViewMode(ViewMode mode)
+{
+    if (m_viewMode == mode)
+        return;
+
+    m_viewMode = mode;
+    Q_EMIT viewModeChanged();
+    updateLastFreeIndex();
+    compactIfNeeded();
+}
+
+bool Positioner::overflowEnabled() const
+{
+    return m_overflowEnabled;
+}
+
+void Positioner::setOverflowEnabled(bool enabled)
+{
+    if (m_overflowEnabled == enabled) {
+        return;
+    }
+
+    m_overflowEnabled = enabled;
+    Q_EMIT overflowEnabledChanged();
+    updateLastFreeIndex();
+    compactIfNeeded();
 }
 
 void Positioner::connectSignals(FolderModel *model)

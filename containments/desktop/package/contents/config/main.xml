@@ -90,6 +90,10 @@
       <label>Whether to show a popup preview window for Folder View icons for folders.</label>
       <default>true</default>
     </entry>
+    <entry name="enableOverflow" type="Bool">
+      <label>Whether desktop items are limited and moved to an overflow popup instead of stretching beyond the screen.</label>
+      <default>false</default>
+    </entry>
     <entry name="previews" type="Bool">
       <label>Whether to show preview thumbnails in Folder View.</label>
       <default>true</default>

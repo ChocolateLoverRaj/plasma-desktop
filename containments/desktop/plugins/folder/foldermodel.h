@@ -239,7 +239,7 @@ public:
     Q_INVOKABLE void openPropertiesDialog();
 
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
-    int indexForUrl(const QUrl &url) const;
+    Q_INVOKABLE int indexForUrl(const QUrl &url) const;
     KFileItem itemForIndex(const QModelIndex &index) const;
     bool isDir(const QModelIndex &index, const KDirModel *dirModel) const;
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;

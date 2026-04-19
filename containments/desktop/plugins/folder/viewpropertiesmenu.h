@@ -27,6 +27,7 @@ class ViewPropertiesMenu : public QObject
     Q_PROPERTY(int arrangement READ arrangement WRITE setArrangement NOTIFY arrangementChanged)
     Q_PROPERTY(int alignment READ alignment WRITE setAlignment NOTIFY alignmentChanged)
     Q_PROPERTY(bool previews READ previews WRITE setPreviews NOTIFY previewsChanged)
+    Q_PROPERTY(bool overflow READ overflow WRITE setOverflow NOTIFY overflowChanged)
     Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY lockedChanged)
     Q_PROPERTY(bool lockedEnabled READ lockedEnabled WRITE setLockedEnabled NOTIFY lockedEnabledChanged)
     Q_PROPERTY(int sortMode READ sortMode WRITE setSortMode NOTIFY sortModeChanged)
@@ -57,6 +58,9 @@ public:
 
     bool previews() const;
     void setPreviews(bool previews);
+    
+    bool overflow() const;
+    void setOverflow(bool overflow);
 
     bool locked() const;
     void setLocked(bool locked);
@@ -83,6 +87,7 @@ Q_SIGNALS:
     void arrangementChanged() const;
     void alignmentChanged() const;
     void previewsChanged() const;
+    void overflowChanged() const;
     void lockedChanged() const;
     void lockedEnabledChanged() const;
     void sortModeChanged() const;
@@ -103,4 +108,5 @@ private:
     QAction *m_sortDirsFirst;
     QAction *m_previews;
     QAction *m_locked;
+    QAction *m_overflow;
 };
