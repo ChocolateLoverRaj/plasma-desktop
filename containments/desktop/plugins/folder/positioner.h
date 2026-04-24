@@ -105,7 +105,7 @@ public:
      *         determine the first selected item.
      */
     Q_INVOKABLE int move(const QVariantList &moves, bool save = true);
-    Q_INVOKABLE int moveBounded(const QVariantList &moves, bool save = true);
+    Q_INVOKABLE int moveBounded(const QVariantList &moves, bool save = true, bool trackPositionChanges = true);
 
     QHash<int, QByteArray> roleNames() const override;
 
@@ -192,7 +192,7 @@ private:
     QByteArray prepareAndGetChangedPositionsJson();
     QPair<bool, bool> restoreChangedPositions();
     void maybeRestoreAndApplyChangedPositions(bool forceConvertAndSave);
-    void compactIfNeeded();
+    void compactIfNeeded(bool save = true);
     void reserveOverflowSlotIfNeeded();
     void setLastFreeIndex(int value);
     void updateLastFreeIndex();

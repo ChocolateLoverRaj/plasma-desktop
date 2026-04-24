@@ -140,7 +140,7 @@ void Positioner::setPerStripe(int perStripe)
                 } else if (!prevPositionsEmpty) {
                     m_deferRestoreChangedPositions = true;
                 }
-                if (m_folderModel && m_folderModel->status() == FolderModel::Ready) {
+                if (m_folderModel && m_folderModel->status() == FolderModel::Ready && !resolutionUpdated) {
                     updateLastFreeIndex();
                     compactIfNeeded();
                 }
@@ -539,7 +539,7 @@ int Positioner::move(const QVariantList &moves, bool save)
     return toIndices.constFirst();
 }
 
-int Positioner::moveBounded(const QVariantList &moves, bool save)
+int Positioner::moveBounded(const QVariantList &moves, bool save, bool trackPositionChanges)
 {
     struct RowMove {
         int from;
@@ -670,8 +670,10 @@ int Positioner::moveBounded(const QVariantList &moves, bool save)
             Q_EMIT dataChanged(toIdx, toIdx);
         }
 
-        const QString url = m_folderModel->data(m_folderModel->index(move.sourceRow, 0), FolderModel::UrlRole).toString();
-        m_changedPositions[url] = std::nullopt;
+        if (trackPositionChanges) {
+            const QString url = m_folderModel->data(m_folderModel->index(move.sourceRow, 0), FolderModel::UrlRole).toString();
+            m_changedPositions[url] = std::nullopt;
+        }
     }
 
     if (newEnd < oldCount - 1) {
@@ -952,7 +954,7 @@ void Positioner::sourceRowsInserted(const QModelIndex &parent, int first, int la
     }
 }
 
-void Positioner::compactIfNeeded()
+void Positioner::compactIfNeeded(bool save)
 {
     if (m_viewMode != ViewMode::DesktopView || !m_overflowEnabled || !m_folderModel || m_maxVisible <= 0) {
         return;
@@ -1026,9 +1028,11 @@ void Positioner::compactIfNeeded()
     }
 
     if (!moves.isEmpty()) {
-        moveBounded(moves);
+        moveBounded(moves, false, false);
         flushPendingChanges(false);
-        savePositionsConfig();
+        if (save) {
+            savePositionsConfig();
+        }
         Q_EMIT compacted();
     }
 }
@@ -1686,7 +1690,7 @@ void Positioner::setMaxVisible(int max)
         return;
     }
     updateLastFreeIndex();
-    compactIfNeeded();
+    compactIfNeeded(false);
 }
 
 Positioner::ViewMode Positioner::viewMode() const
