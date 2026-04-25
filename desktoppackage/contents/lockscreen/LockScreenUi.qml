@@ -117,7 +117,7 @@ Item {
 
         property bool uiVisible: false
         property bool seenPositionChange: false
-        property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || inputPanel.keyboardActive)
+        property string password: mainBlock.mainPasswordBox.text
 
         x: parent.x
         y: parent.y
@@ -126,63 +126,71 @@ Item {
         hoverEnabled: true
         cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
         drag.filterChildren: true
-        onPressed: uiVisible = true;
+
+        function __setUiVisible() {
+            uiVisible = true;
+            fadeoutTimer.restart();
+        }
+
+        onPressed: __setUiVisible();
         onPositionChanged: {
-            uiVisible = seenPositionChange;
+            if (seenPositionChange) {
+                __setUiVisible();
+            }
             seenPositionChange = true;
         }
         onUiVisibleChanged: {
             if (uiVisible) {
                 Window.window.requestActivate();
-            }
-
-            if (blockUI) {
-                fadeoutTimer.running = false;
-            } else if (uiVisible) {
                 fadeoutTimer.restart();
+            } else {
+                virtKeyboardHideTimer.restart();
             }
             authenticator.startAuthenticating();
         }
-        onBlockUIChanged: {
-            if (blockUI) {
-                fadeoutTimer.running = false;
-                uiVisible = true;
-            } else {
-                fadeoutTimer.restart();
-            }
-        }
         onExited: {
             uiVisible = false;
+            fadeoutTimer.running = false;
         }
         Keys.onEscapePressed: {
             // If the escape key is pressed, kscreenlocker will turn off the screen.
             // We do not want to show the password prompt in this case.
             if (uiVisible) {
                 uiVisible = false;
-                if (inputPanel.keyboardActive) {
-                    inputPanel.showHide();
-                }
                 root.clearPassword();
             }
         }
         Keys.onPressed: event => {
-            uiVisible = true;
+            __setUiVisible();
             event.accepted = false;
+        }
+        onPasswordChanged: {
+            if (containsMouse && (mainBlock.mainPasswordBox.text.length > 0 || uiVisible)) {
+                __setUiVisible();
+            }
         }
         Timer {
             id: fadeoutTimer
             interval: 10000
             onTriggered: {
-                if (!lockScreenRoot.blockUI) {
-                    mainBlock.mainPasswordBox.showPassword = false;
-                    lockScreenRoot.uiVisible = false;
-                }
+                mainBlock.mainPasswordBox.showPassword = false;
+                lockScreenRoot.uiVisible = false;
+                root.clearPassword();
             }
         }
         Timer {
             id: notificationRemoveTimer
             interval: 3000
             onTriggered: root.notification = ""
+        }
+        Timer {
+            // For unknown reasons, in two-monitor setups, running
+            // Window.window.requestActivate() in one monitor-instance
+            // interferes with attempts to hide the keyboard in the other
+            // instance.
+            id: virtKeyboardHideTimer
+            interval: 10
+            onTriggered: inputPanel.state = "hidden";
         }
 
         PropertyAnimation {
