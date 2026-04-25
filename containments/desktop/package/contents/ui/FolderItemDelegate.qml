@@ -14,6 +14,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.private as Private
 
 import org.kde.private.desktopcontainment.folder as Folder
 
@@ -70,14 +71,19 @@ Item {
         }
     }
 
+    Private.WindowMetrics {
+        id: windowMetrics
+        item: main
+    }
+
     Loader {
         id: loader
 
         // On the desktop we pad our cellSize to avoid a gap at the right/bottom of the screen.
         // The padding per item is quite small and causes the delegate to be positioned on fractional pixels
         // leading to blurry rendering. The Loader is offset to account for this.
-        x: -main.x % 1
-        y: -main.y % 1
+        x: windowMetrics.devicePixelAlignedOffset(main.x)
+        y: windowMetrics.devicePixelAlignedOffset(main.y)
         width: parent.width
         height: parent.height
 
