@@ -122,9 +122,11 @@ KCM.ScrollViewKCM {
                         text: model.display
                         Layout.fillWidth: true
                         font.bold: model.checked
+                        padding: Kirigami.Units.smallSpacing
                     }
 
                     QQC2.ToolButton {
+                        Layout.maximumHeight: parent.implicitHeight
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         icon.name: "edit-reset-symbolic"
                         text: i18nc("@action:button", "Reset")
