@@ -71,6 +71,12 @@ Item {
         }
     }
 
+    onVisibleChanged: {
+        if (!visible) {
+            closePopup();
+        }
+    }
+
     onHoveredChanged: {
         if (!hovered && popupDialog !== null && !popupDialog.containsMouse) {
             closePopup();

@@ -1582,6 +1582,7 @@ FocusScope {
             id: overflowOverlay
 
             visible: main.overflowEnabled && positioner.lastFreeIndex >= 0 && positioner.realCount > positioner.maxVisible
+            z: 1
 
             width:  gridView.cellWidth
             height: gridView.cellHeight

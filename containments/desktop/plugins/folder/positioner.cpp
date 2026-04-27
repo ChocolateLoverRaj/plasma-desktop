@@ -729,9 +729,11 @@ void Positioner::sourceStatusChanged()
     bool overflowRecalculated = false;
 
     if (m_folderModel && m_folderModel->status() == FolderModel::Ready) {
-        updateLastFreeIndex();
-        compactIfNeeded();
-        overflowRecalculated = true;
+        if (!m_deferApplyPositions) {
+            updateLastFreeIndex();
+            compactIfNeeded();
+            overflowRecalculated = true;
+        }
     }
 
     if (m_deferApplyPositions && m_folderModel->status() != FolderModel::Listing) {
