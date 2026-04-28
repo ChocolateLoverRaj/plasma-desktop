@@ -59,6 +59,12 @@ PC3.Page {
 
     signal closed()
 
+    PlasmaCore.EdgeEventForwarder {
+        window: main.Window.window
+        activeEdges: Qt.TopEdge
+        margins.top: Kirigami.Units.gridUnit
+    }
+
     onClosed: {
         // If was called from a panel, open the panel config
         if (root.widgetExplorer.containment &&
