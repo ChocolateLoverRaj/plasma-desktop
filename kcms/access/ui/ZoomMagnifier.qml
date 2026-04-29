@@ -163,7 +163,7 @@ Kirigami.FormLayout {
             }
 
             QQC2.CheckBox {
-                text: i18nc("@option:check", "Enable text/icon sharpening filter")
+                text: i18nc("@option:check", "Sharpen screen content while zoomed in")
                 checked: kcm.zoomMagnifierSettings.zoomUsePatternUpscaler
                 onCheckedChanged: kcm.zoomMagnifierSettings.zoomUsePatternUpscaler = checked
 
