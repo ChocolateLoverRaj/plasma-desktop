@@ -238,33 +238,27 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 8
-        // negative top margin in order to have equal spacing below and above thumbnail
         Layout.topMargin: -headerItem.Layout.margins
-        // negative left and right margins make it go from edge to edge
+        Layout.bottomMargin: (playerController.active || volumeControls.active) ? 0 : -headerItem.Layout.margins + 1
         Layout.leftMargin: -headerItem.Layout.margins
         Layout.rightMargin: -headerItem.Layout.margins
 
         clip: true
         visible: Plasmoid.configuration.showToolTips && toolTipDelegate.isWin
-
-        // give it a nice effect on hover
-        scale: (hoverHandler.item as MouseArea)?.containsMouse ? 0.95 : 1
-        transformOrigin: Item.Center
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Kirigami.Units.shortDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
         // match the highlight's rounded shape on hover
-        layer.enabled: (hoverHandler.item as MouseArea)?.containsMouse ?? false
+        layer.enabled: true
         layer.effect: GE.OpacityMask {
             maskSource: Rectangle {
-                width: thumbnailHighlight.width
-                height: thumbnailHighlight.height
-                radius: Kirigami.Units.cornerRadius
+                width: thumbnailSourceItem.width
+                height: thumbnailSourceItem.height
+                radius: ((hoverHandler.item as MouseArea)?.containsMouse ?? false)
+                ? Kirigami.Units.cornerRadius : 0
+                Behavior on radius {
+                    NumberAnimation {
+                        duration: Kirigami.Units.shortDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
         }
 
@@ -275,6 +269,8 @@ ColumnLayout {
         PlasmaExtras.Highlight {
             id: thumbnailHighlight
             anchors.fill: hoverHandler
+            anchors.leftMargin: 1
+            anchors.rightMargin: 1
             visible: (hoverHandler.item as MouseArea)?.containsMouse ?? false
             pressed: (hoverHandler.item as MouseArea)?.containsPress ?? false
             hovered: true
