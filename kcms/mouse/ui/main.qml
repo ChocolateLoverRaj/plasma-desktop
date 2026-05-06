@@ -135,10 +135,9 @@ KCMUtils.SimpleKCM {
                     toolTipText: i18ndc("kcmmouse", "@info:tooltip from ContextualHelpButton", "Activating this setting increases click latency by 50ms. The extra delay is needed to correctly detect simultaneous left and right button presses.")
                 }
             }
-        }
 
+            Kirigami.FormSeparator {}
 
-        Kirigami.FormGroup {
             // Acceleration
             Kirigami.FormEntry {
                 contentItem: RowLayout {
@@ -240,7 +239,6 @@ KCMUtils.SimpleKCM {
                 }
             }
 
-
             Kirigami.FormSeparator {}
 
             Kirigami.FormEntry {
@@ -312,11 +310,12 @@ KCMUtils.SimpleKCM {
                 }
             }
 
+            
+
             // Scrolling
             Kirigami.FormEntry {
                 contentItem: QQC2.CheckBox {
                     id: naturalScroll
-                    Kirigami.FormData.label: i18ndc("kcmmouse", "@title:group", "Scrolling:")
                     text: i18ndc("kcmmouse", "@option:check", "Invert scroll direction")
                     enabled: root.device?.supportsNaturalScroll ?? false
                     checked: enabled && (root.device?.naturalScroll ?? false)
@@ -332,7 +331,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormEntry {
                 contentItem: QQC2.CheckBox {
                     id: scrollOnButtonDown
-                    text: i18ndc("kcmmouse", "@option:check", "Hold down middle button and move mouse to scroll")
+                    text: i18ndc("kcmmouse", "@option:check", "When the scroll button is held, scroll with mouse movement")
                     enabled: root.device?.supportsScrollOnButtonDown ?? false
                     checked: enabled && (root.device?.scrollOnButtonDown ?? false)
 
@@ -342,9 +341,57 @@ KCMUtils.SimpleKCM {
                         }
                     }
                 }
+            }
+
+            Kirigami.FormEntry {
+                enabled: (root.device?.supportsScrollOnButtonDown ?? false) && scrollOnButtonDown.checked
+
+                contentItem: QQC2.ComboBox {
+                    id: scrollButton
+                    Kirigami.FormData.label: i18ndc("kcmmouse", "@label:listbox", "Scroll button:")
+                    Layout.fillWidth: true
+                    textRole: "label"
+                    valueRole: "code"
+
+                    model: {
+                        const supported = root.device?.supportedButtons ?? 0
+                        return allButtonsInSensibleOrder.filter(b => supported & b.qtBit)
+                    }
+
+                    // the codes, expected by scrollButton, are from linux/input-event-codes.h
+                    readonly property var allButtonsInSensibleOrder: [
+                        { code: 0x114, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Forward (extra)"),  qtBit: Qt.ExtraButton2  }, // BTN_EXTRA
+                        { code: 0x113, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Back (side)"),     qtBit: Qt.ExtraButton1  }, // BTN_SIDE
+                        { code: 0x112, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Middle"),          qtBit: Qt.MiddleButton  }, // BTN_MIDDLE
+                        { code: 0x111, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Right"),           qtBit: Qt.RightButton   }, // BTN_RIGHT
+                        // BTN_LEFT intentionally omitted - that would block all drag actions.
+                        { code: 0x115, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Forward (alt)"),   qtBit: Qt.ExtraButton3  }, // BTN_FORWARD
+                        { code: 0x116, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Back (alt)"),      qtBit: Qt.ExtraButton4  }, // BTN_BACK
+                        { code: 0x117, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Task"),            qtBit: Qt.ExtraButton5  }, // BTN_TASK
+                        { code: 0x118, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 6"),  qtBit: Qt.ExtraButton6  },
+                        { code: 0x119, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 7"),  qtBit: Qt.ExtraButton7  },
+                        { code: 0x11a, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 8"),  qtBit: Qt.ExtraButton8  },
+                        { code: 0x11b, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 9"),  qtBit: Qt.ExtraButton9  },
+                        { code: 0x11c, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 10"), qtBit: Qt.ExtraButton10 },
+                        { code: 0x11d, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 11"), qtBit: Qt.ExtraButton11 },
+                        { code: 0x11e, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 12"), qtBit: Qt.ExtraButton12 },
+                        { code: 0x11f, label: i18ndc("kcmmouse", "@item:inlistbox scroll-activation button", "Button 13"), qtBit: Qt.ExtraButton13 },
+                    ]
+
+                    currentIndex: {
+                        const idx = indexOfValue(root.device?.scrollButton ?? 0)
+                        return idx >= 0 ? idx : 0
+                    }
+
+                    onActivated: {
+                        if (root.device && currentValue !== undefined) {
+                            root.device.scrollButton = currentValue
+                        }
+                    }
+                }
 
                 trailingItems: Kirigami.ContextualHelpButton {
-                    toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "This will interfere with applications that use middle-button drag, such as some image editors, document viewers, or video games. It may be used on any device, but is intended primarily as a substitute for scroll wheels on devices that do not have any.")
+                    toolTipText: i18ndc("kcmmouse", "@info:whatsthis ContextualHelpButton tooltip", "Since some apps use middle click or right click for drag actions, we recommend using the forward or back button if available.")
                 }
             }
         }

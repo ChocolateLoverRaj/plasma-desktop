@@ -212,6 +212,21 @@ public:
         m_scrollOnButtonDown.set(set);
     }
 
+    quint32 defaultScrollButton() const override
+    {
+        return m_defaultScrollButton.val;
+    }
+
+    quint32 scrollButton() const override
+    {
+        return m_scrollButton.val;
+    }
+
+    void setScrollButton(quint32 button) override
+    {
+        m_scrollButton.set(button);
+    }
+
 private:
     template<typename T>
     struct Prop {
@@ -314,6 +329,8 @@ private:
     Prop<bool> m_supportsScrollOnButtonDown{this, u"supportsScrollOnButtonDown"_s};
     Prop<bool> m_scrollOnButtonDownEnabledByDefault{this, u"scrollOnButtonDownEnabledByDefault"_s};
     Prop<bool> m_scrollOnButtonDown{this, u"scrollOnButtonDown"_s, &KWinWaylandDevice::scrollOnButtonDownChanged};
+    Prop<quint32> m_defaultScrollButton{this, u"defaultScrollButton"_s};
+    Prop<quint32> m_scrollButton{this, u"scrollButton"_s, &KWinWaylandDevice::scrollButtonChanged};
 
     QString m_dbusName;
 };

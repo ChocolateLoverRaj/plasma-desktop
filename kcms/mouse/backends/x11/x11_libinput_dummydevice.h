@@ -213,6 +213,20 @@ public:
         m_scrollOnButtonDown.set(set);
     }
 
+    quint32 defaultScrollButton() const override
+    {
+        return 0x112; // BTN_MIDDLE
+    }
+
+    quint32 scrollButton() const override
+    {
+        return defaultScrollButton();
+    }
+
+    void setScrollButton([[maybe_unused]] quint32 button) override
+    {
+    }
+
 private:
     template<typename T>
     struct Prop {
