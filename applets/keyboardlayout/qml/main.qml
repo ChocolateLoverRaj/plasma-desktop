@@ -29,9 +29,13 @@ PlasmoidItem {
 
         hoverEnabled: true
         Plasmoid.status: hasMultipleKeyboardLayouts ? PlasmaCore.Types.ActiveStatus : root.inEmbeddedContainment ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.PassiveStatus
+        readonly property bool showingPendingLayout: switcher.layoutChangePending && switcher.pendingLayoutNames.shortName !== switcher.currentLayoutNames.shortName
+        readonly property var shownLayoutNames: showingPendingLayout ? switcher.pendingLayoutNames : switcher.currentLayoutNames
 
         Binding {
-            root.toolTipSubText: switcher.layoutNames.longName
+            root.toolTipSubText: switcher.showingPendingLayout
+                ? i18nd("plasma_applet_org.kde.plasma.keyboardlayout", "Will switch to %1", switcher.pendingLayoutNames.longName)
+                : switcher.layoutNames.longName
         }
 
         PlasmaCore.ToolTipArea {
@@ -86,7 +90,7 @@ PlasmoidItem {
             visible: valid && (Plasmoid.configuration.displayStyle === 1 || Plasmoid.configuration.displayStyle === 2)
 
             active: switcher.containsMouse
-            source: KCMKeyboard.Flags.getIcon(switcher.layoutNames.shortName)
+            source: KCMKeyboard.Flags.getIcon(switcher.shownLayoutNames.shortName)
 
             BadgeOverlay {
                 anchors.bottom: parent.bottom
@@ -103,6 +107,7 @@ PlasmoidItem {
             id: countryCode
 
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: switcher.showingPendingLayout ? -Math.max(1, Math.round(Kirigami.Units.smallSpacing / 2)) : 0
             width: Math.min(switcher.width, switcher.height)
             height: width
 
@@ -112,8 +117,28 @@ PlasmoidItem {
             fontSizeMode: Text.Fit
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: switcher.layoutNames.displayName || switcher.layoutNames.shortName
+            text: switcher.shownLayoutNames.displayName || switcher.shownLayoutNames.shortName
             textFormat: Text.PlainText
+
+            Behavior on anchors.verticalCenterOffset {
+                NumberAnimation {
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.InOutQuad
+                }
+            }
+
+            Rectangle {
+                anchors {
+                    bottom: parent.bottom
+                    horizontalCenter: parent.horizontalCenter
+                }
+
+                width: Math.round(parent.width * 0.9)
+                height: Math.max(1, Math.ceil(Kirigami.Units.smallSpacing / 3))
+
+                visible: switcher.showingPendingLayout
+                color: Kirigami.Theme.highlightColor
+            }
         }
     }
 
