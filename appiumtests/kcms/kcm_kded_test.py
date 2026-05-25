@@ -85,6 +85,9 @@ class KCMTest(unittest.TestCase):
         """
         Start/stop the accent color service
         """
+        session_bus: Gio.DBusConnection = Gio.bus_get_sync(Gio.BusType.SESSION)
+        loaded_modules = loadedModules(session_bus)
+        print(f"Loaded modules before starting the service: {loaded_modules}")
         self.driver.find_element(AppiumBy.NAME, "Background Services")
         self.driver.find_element(AppiumBy.NAME, "Start Accent Color").click()
 
