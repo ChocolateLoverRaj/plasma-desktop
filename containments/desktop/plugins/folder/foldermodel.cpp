@@ -64,6 +64,7 @@
 #include <KIO/PreviewJob>
 #include <KIO/RestoreJob>
 #include <KIO/StatJob>
+#include <KIO/RenameFileWarning>
 #include <KLocalizedString>
 #include <KNotification>
 #include <KNotificationJobUiDelegate>
@@ -948,23 +949,63 @@ void FolderModel::rename(int row, const QString &name)
         return;
     }
 
-    QModelIndex idx = index(row, 0);
-    const QString filename = data(idx, UrlRole).toString();
-    Q_EMIT itemAboutToRename(filename);
-    m_dirModel->setData(mapToSource(idx), name, Qt::EditRole);
-    connect(
-        m_dirModel,
-        &KDirModel::dataChanged,
-        this,
-        [=, this](const QModelIndex &topLeft, const QModelIndex &bottomRight, const QList<int> &roles) {
-            Q_UNUSED(roles)
-            QString newFilename;
-            if (topLeft == bottomRight) {
-                newFilename = data(mapFromSource(topLeft), UrlRole).toString();
+    const QModelIndex idx = index(row, 0);
+    if (!idx.isValid()) {
+        return;
+    }
+
+    const KFileItem oldItem = itemForIndex(idx);
+    const QString newName = name;
+    if (newName.isEmpty() || newName == oldItem.text() || newName == QLatin1Char('.') || newName == QLatin1String("..")) {
+        return;
+    }
+
+    const QUrl oldUrl = oldItem.url();
+    const QString oldName = oldItem.name();
+
+    KIO::confirmRenameWarning(
+        oldItem,
+        newName,
+        nullptr,
+        [this, oldUrl, oldName, newName](bool proceed) {
+            if (!proceed) {
+                return;
             }
-            Q_EMIT itemRenamed(filename, newFilename);
+            if (!renameTargetStillMatches(oldUrl, oldName)) {
+                return;
+            }
+            const QModelIndex sourceIndex = m_dirModel->indexForUrl(oldUrl);
+            if (!sourceIndex.isValid()) {
+                return;
+            }
+            const QString oldUrlString = oldUrl.toString();
+            Q_EMIT itemAboutToRename(oldUrlString);
+            m_dirModel->setData(sourceIndex, newName, Qt::EditRole);
+            connect(
+                m_dirModel,
+                &KDirModel::dataChanged,
+                this,
+                [this, oldUrlString](const QModelIndex &topLeft, const QModelIndex &bottomRight, const QList<int> &) {
+                    QString newUrlString;
+                    if (topLeft == bottomRight) {
+                        newUrlString = data(mapFromSource(topLeft), UrlRole).toString();
+                    }
+                    Q_EMIT itemRenamed(oldUrlString, newUrlString);
+                },
+                Qt::SingleShotConnection);
         },
-        Qt::SingleShotConnection);
+        showHiddenFiles());
+}
+
+bool FolderModel::renameTargetStillMatches(const QUrl &oldUrl, const QString &expectedName) const
+{
+    const QModelIndex sourceIndex = m_dirModel->indexForUrl(oldUrl);
+    if (!sourceIndex.isValid()) {
+        return false;
+    }
+
+    const KFileItem item = m_dirModel->itemForIndex(sourceIndex);
+    return item.name() == expectedName;
 }
 
 int FolderModel::fileExtensionBoundary(int row)
