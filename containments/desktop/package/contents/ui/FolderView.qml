@@ -740,9 +740,11 @@ FocusScope {
 
                 PlasmaComponents.ScrollBar.vertical: PlasmaComponents.ScrollBar {
                     id: verticalScrollBar
+                    policy: positioner.maxVisible > 0 ? PlasmaComponents.ScrollBar.AlwaysOff : PlasmaComponents.ScrollBar.AsNeeded
                 }
                 PlasmaComponents.ScrollBar.horizontal: PlasmaComponents.ScrollBar {
                     id: horizontalScrollBar
+                    policy: positioner.maxVisible > 0 ? PlasmaComponents.ScrollBar.AlwaysOff : PlasmaComponents.ScrollBar.AsNeeded
                 }
 
                 function calcExtraSpacing(cellSize, containerSize) {
@@ -1275,6 +1277,42 @@ FocusScope {
                 // Note: the trigger amount is intentionally lower than the screen mapping cap. We want to warn ahead of hitting our caps.
                 visible: main.isRootView && gridView.count > 2048
             }
+
+            Item {
+                z: 1
+                visible: gridView.isRootView && positioner.overflowCount > 0
+                onVisibleChanged: {
+                    if (!visible) {
+                        overflowDelegate.closeDialog();
+                    }
+                }
+                x: {
+                    const col = gridView.flow === GridView.FlowTopToBottom
+                        ? Math.floor((positioner.maxVisible - 1) / positioner.perStripe)
+                        : (positioner.maxVisible - 1) % positioner.perStripe;
+                    if (gridView.effectiveLayoutDirection === Qt.RightToLeft) {
+                        return gridView.width - (col + 1) * gridView.cellWidth;
+                    }
+                    return col * gridView.cellWidth;
+                }
+                y: {
+                    const row = gridView.flow === GridView.FlowTopToBottom
+                        ? (positioner.maxVisible - 1) % positioner.perStripe
+                        : Math.floor((positioner.maxVisible - 1) / positioner.perStripe);
+                    return row * gridView.cellHeight;
+                }
+                width: gridView.cellWidth
+                height: gridView.cellHeight
+
+                OverflowDelegate {
+                    id: overflowDelegate
+                    anchors.fill: parent
+                    overflowCount: positioner.overflowCount
+                    iconSize: gridView.iconSize
+                    folderDir: dir
+                    folderPositioner: positioner
+                }
+            }
         }
 
         Folder.WheelInterceptor {
@@ -1396,6 +1434,14 @@ FocusScope {
             perStripe: Math.floor((gridView.flow === GridView.FlowLeftToRight)
                 ? (gridView.width / gridView.cellWidth)
                 : (gridView.height / gridView.cellHeight))
+
+            maxVisible: {
+                if (!gridView.isRootView || !root.isContainment || perStripe <= 0) return 0;
+                const stripes = Math.floor((gridView.flow === GridView.FlowLeftToRight)
+                    ? (gridView.height / gridView.cellHeight)
+                    : (gridView.width / gridView.cellWidth));
+                return stripes > 0 ? perStripe * stripes : 0;
+            }
 
             onModelReset: {
                 // When reset, listener.pressedItem will be invalidated.

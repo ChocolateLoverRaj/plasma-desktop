@@ -59,13 +59,25 @@ void Positioner::setEnabled(bool enabled)
 
         if (enabled && m_folderModel) {
             initMaps();
+            if (m_maxVisible > 0 && !m_deferApplyPositions) {
+                ensureOverflowSlot(false);
+            }
         }
 
         endResetModel();
+        m_pendingChanges.clear();
 
         Q_EMIT enabledChanged();
 
         setPerStripe(m_perStripe);
+
+        if (m_maxVisible > 0 && !m_deferApplyPositions && m_folderModel) {
+            if (enabled) {
+                fillFromOverflow();
+                compactVisible();
+            }
+            Q_EMIT overflowCountChanged();
+        }
     }
 }
 
@@ -136,12 +148,16 @@ void Positioner::setPerStripe(int perStripe)
                 updatePositionsList(existingResolution ? 0 : prevPerStripe);
                 const bool currPositionsEmpty = m_positions.empty();
                 if (!currPositionsEmpty) {
-                    maybeRestoreAndApplyChangedPositions(!existingResolution);
+                    if (!existingResolution) {
+                        maybeRestoreAndApplyChangedPositions(true);
+                    } else {
+                        m_deferRestoreChangedPositions = false;
+                    }
                 } else if (!prevPositionsEmpty) {
-                    m_deferRestoreChangedPositions = true;
+                    m_deferRestoreChangedPositions = !existingResolution;
                 }
             } else {
-                m_deferRestoreChangedPositions = true;
+                m_deferRestoreChangedPositions = !existingResolution;
             }
         } else if (m_enabled && unsortedModeOnDrop) {
             // If we performed drag and drop operation on sorted mode - remove config for all resolutions
@@ -160,6 +176,9 @@ void Positioner::setPerStripe(int perStripe)
                     setPerStripe(m_perStripe);
                 },
                 Qt::SingleShotConnection);
+        }
+        if (m_maxVisible > 0 && !m_deferApplyPositions) {
+            ensureOverflowSlot(false);
         }
     }
 }
@@ -365,15 +384,22 @@ QVariant Positioner::data(const QModelIndex &index, int role) const
 int Positioner::rowCount(const QModelIndex &parent) const
 {
     if (m_folderModel) {
+        int count;
         if (m_enabled) {
             if (parent.isValid()) {
                 return 0;
-            } else {
-                return lastRow() + 1;
             }
+            count = lastRow() + 1;
         } else {
-            return m_folderModel->rowCount(parent);
+            count = m_folderModel->rowCount(parent);
         }
+        if (m_maxVisible > 0) {
+            if (!m_enabled && count > m_maxVisible - 1) {
+                return m_maxVisible - 1;
+            }
+            return qMin(count, m_maxVisible);
+        }
+        return count;
     }
 
     return 0;
@@ -401,6 +427,8 @@ void Positioner::reset()
     m_positions.clear();
     updatePositionsList();
     savePositionsConfig();
+
+    Q_EMIT overflowCountChanged();
 }
 
 int Positioner::move(const QVariantList &moves, bool save)
@@ -572,6 +600,10 @@ void Positioner::sourceStatusChanged()
             if (m_deferRestoreChangedPositions) {
                 maybeRestoreAndApplyChangedPositions(false);
             }
+            if (m_maxVisible > 0) {
+                ensureOverflowSlot();
+                Q_EMIT overflowCountChanged();
+            }
         }
     }
 
@@ -616,6 +648,8 @@ void Positioner::sourceModelReset()
     }
 
     endResetModel();
+
+    Q_EMIT overflowCountChanged();
 }
 
 void Positioner::sourceRowsAboutToBeInserted(const QModelIndex &parent, int start, int end)
@@ -666,8 +700,13 @@ void Positioner::sourceRowsAboutToBeInserted(const QModelIndex &parent, int star
             int firstNew = lastRow() + 1;
             int remainder = (end - rest);
 
-            beginInsertRows(parent, firstNew, firstNew + remainder);
-            m_beginInsertRowsCalled = true;
+            if (m_maxVisible > 0 && firstNew >= m_maxVisible) {
+                beginResetModel();
+                m_pendingOverflowReset = true;
+            } else {
+                beginInsertRows(parent, firstNew, firstNew + remainder);
+                m_beginInsertRowsCalled = true;
+            }
 
             for (int i = 0; i <= remainder; ++i) {
                 updateMaps(firstNew + i, rest + i);
@@ -676,8 +715,12 @@ void Positioner::sourceRowsAboutToBeInserted(const QModelIndex &parent, int star
             m_ignoreNextTransaction = true;
         }
     } else {
-        beginInsertRows(parent, start, end);
-        m_beginInsertRowsCalled = true;
+        if (m_maxVisible > 0) {
+            beginResetModel();
+        } else {
+            beginInsertRows(parent, start, end);
+            m_beginInsertRowsCalled = true;
+        }
     }
 }
 
@@ -728,7 +771,13 @@ void Positioner::sourceRowsAboutToBeRemoved(const QModelIndex &parent, int first
 
         if (oldLast > newLast) {
             int diff = oldLast - newLast;
-            beginRemoveRows(QModelIndex(), ((oldLast - diff) + 1), oldLast);
+            int removeFirst = (oldLast - diff) + 1;
+            if (m_maxVisible > 0 && removeFirst >= m_maxVisible) {
+                beginResetModel();
+                m_pendingOverflowReset = true;
+            } else {
+                beginRemoveRows(QModelIndex(), removeFirst, oldLast);
+            }
         } else {
             m_ignoreNextTransaction = true;
         }
@@ -736,7 +785,12 @@ void Positioner::sourceRowsAboutToBeRemoved(const QModelIndex &parent, int first
         m_proxyToSource = newProxyToSource;
         m_sourceToProxy = newSourceToProxy;
     } else {
-        beginRemoveRows(parent, first, last);
+        if (m_maxVisible > 0) {
+            beginResetModel();
+            m_ignoreNextTransaction = true;
+        } else {
+            beginRemoveRows(parent, first, last);
+        }
     }
 }
 
@@ -753,10 +807,17 @@ void Positioner::sourceRowsInserted(const QModelIndex &parent, int first, int la
     Q_UNUSED(first)
     Q_UNUSED(last)
 
-    if (!m_ignoreNextTransaction) {
+    if (m_pendingOverflowReset) {
+        m_pendingOverflowReset = false;
+        endResetModel();
+    } else if (!m_ignoreNextTransaction) {
         if (m_beginInsertRowsCalled) {
             endInsertRows();
             m_beginInsertRowsCalled = false;
+        } else if (!m_enabled && m_maxVisible > 0) {
+            endResetModel();
+            Q_EMIT overflowCountChanged();
+            return;
         }
     } else {
         m_ignoreNextTransaction = false;
@@ -774,7 +835,12 @@ void Positioner::sourceRowsInserted(const QModelIndex &parent, int first, int la
         if (m_deferRestoreChangedPositions) {
             maybeRestoreAndApplyChangedPositions(false);
         }
+        if (m_maxVisible > 0) {
+            ensureOverflowSlot();
+        }
     }
+
+    Q_EMIT overflowCountChanged();
 }
 
 void Positioner::sourceRowsMoved(const QModelIndex &sourceParent, int sourceStart, int sourceEnd, const QModelIndex &destinationParent, int destinationRow)
@@ -794,15 +860,27 @@ void Positioner::sourceRowsRemoved(const QModelIndex &parent, int first, int las
     Q_UNUSED(first)
     Q_UNUSED(last)
 
-    if (!m_ignoreNextTransaction) {
-        Q_EMIT endRemoveRows();
-    } else {
+    if (m_pendingOverflowReset) {
+        m_pendingOverflowReset = false;
+        m_pendingChanges.clear();
+        endResetModel();
+    } else if (m_ignoreNextTransaction) {
         m_ignoreNextTransaction = false;
+        if (!m_enabled && m_maxVisible > 0) {
+            endResetModel();
+            Q_EMIT overflowCountChanged();
+            return;
+        }
+        flushPendingChanges(false);
+    } else {
+        endRemoveRows();
+        flushPendingChanges(false);
     }
 
-    flushPendingChanges(false);
-
     if (screenInUse()) {
+        if (m_maxVisible > 0 && !m_deferApplyPositions) {
+            fillFromOverflow();
+        }
         // Load current config
         loadAndApplyPositionsConfig();
         // Update positions to remove the missing items
@@ -810,6 +888,8 @@ void Positioner::sourceRowsRemoved(const QModelIndex &parent, int first, int las
         // due to this being user action
         updatePositionsList();
     }
+
+    Q_EMIT overflowCountChanged();
 }
 
 void Positioner::sourceLayoutChanged(const QList<QPersistentModelIndex> &parents, QAbstractItemModel::LayoutChangeHint hint)
@@ -876,8 +956,12 @@ int Positioner::firstFreeRow() const
 {
     if (!m_proxyToSource.isEmpty()) {
         int last = lastRow();
+        const int buttonSlot = (m_maxVisible > 0 && realCount() >= m_maxVisible) ? m_maxVisible - 1 : -1;
 
         for (int i = 0; i <= last; ++i) {
+            if (i == buttonSlot) {
+                continue;
+            }
             if (!m_proxyToSource.contains(i)) {
                 return i;
             }
@@ -897,13 +981,13 @@ void Positioner::convertFolderModelData()
         return;
     }
 
+    const int folderModelRowCount = m_folderModel->rowCount();
+
     // Do not allow saving during this operation
     beginResetModel();
 
     m_proxyToSource.clear();
     m_sourceToProxy.clear();
-
-    const int folderModelRowCount = m_folderModel->rowCount();
 
     QHash<QString, int> sourceIndices;
     sourceIndices.reserve(folderModelRowCount);
@@ -966,6 +1050,10 @@ void Positioner::convertFolderModelData()
         updateMaps(index, it.value());
     }
 
+    if (m_maxVisible > 0) {
+        ensureOverflowSlot(false);
+    }
+
     endResetModel();
 }
 
@@ -975,10 +1063,11 @@ void Positioner::flushPendingChanges(bool inserted)
         return;
     }
 
-    int last = lastRow();
+    const int last = lastRow();
+    const int effectiveLast = (m_maxVisible > 0) ? qMin(last, m_maxVisible - 1) : last;
 
     for (const QModelIndex &index : std::as_const(m_pendingChanges)) {
-        if (index.row() <= last) {
+        if (index.row() <= effectiveLast) {
             if (inserted) {
                 // Start tracking a new file
                 m_changedPositions[data(index, FolderModel::UrlRole).toString()] = std::nullopt;
@@ -1338,6 +1427,221 @@ void Positioner::disconnectSignals(FolderModel *model)
     disconnect(m_folderModel, &FolderModel::itemAboutToRename, this, &Positioner::onItemAboutToRename);
     disconnect(m_folderModel, &FolderModel::itemRenamed, this, &Positioner::onItemRenamed);
     disconnect(m_folderModel, &FolderModel::listingCompleted, this, &Positioner::onListingCompleted);
+}
+
+int Positioner::maxVisible() const
+{
+    return m_maxVisible;
+}
+
+void Positioner::setMaxVisible(int maxVisible)
+{
+    if (m_maxVisible == maxVisible) {
+        return;
+    }
+
+    m_maxVisible = maxVisible;
+
+    if (m_enabled && m_folderModel && m_folderModel->status() == FolderModel::Ready) {
+        ensureOverflowSlot(false);
+        fillFromOverflow();
+    }
+
+    beginResetModel();
+    endResetModel();
+    Q_EMIT maxVisibleChanged();
+    Q_EMIT overflowCountChanged();
+}
+
+int Positioner::realCount() const
+{
+    if (!m_folderModel) {
+        return 0;
+    }
+    return m_enabled ? (int)m_proxyToSource.size() : m_folderModel->rowCount();
+}
+
+int Positioner::overflowCount() const
+{
+    if (m_maxVisible <= 0 || realCount() <= m_maxVisible)
+        return 0;
+    return realCount() - (m_maxVisible - 1);
+}
+
+int Positioner::nthOverflowProxyRow(int n) const
+{
+    QList<int> overflowRows;
+    overflowRows.reserve(m_proxyToSource.size());
+    for (auto it = m_proxyToSource.constBegin(); it != m_proxyToSource.constEnd(); ++it) {
+        if (it.key() >= m_maxVisible) {
+            overflowRows.append(it.key());
+        }
+    }
+    std::sort(overflowRows.begin(), overflowRows.end());
+    return (n >= 0 && n < overflowRows.size()) ? overflowRows.at(n) : -1;
+}
+
+QVariant Positioner::overflowData(int overflowIndex, int role) const
+{
+    if (!m_folderModel || m_maxVisible <= 0 || overflowIndex < 0) {
+        return {};
+    }
+
+    if (m_enabled) {
+        const int proxyRow = nthOverflowProxyRow(overflowIndex);
+        if (proxyRow < 0) {
+            return {};
+        }
+        const int sourceRow = m_proxyToSource.value(proxyRow, -1);
+        if (sourceRow < 0) {
+            return {};
+        }
+        return m_folderModel->data(m_folderModel->index(sourceRow, 0), role);
+    } else {
+        const int folderRow = (m_maxVisible - 1) + overflowIndex;
+        if (folderRow >= m_folderModel->rowCount()) {
+            return {};
+        }
+        return m_folderModel->data(m_folderModel->index(folderRow, 0), role);
+    }
+}
+
+int Positioner::overflowSourceRow(int overflowIndex) const
+{
+    if (!m_folderModel || m_maxVisible <= 0 || overflowIndex < 0) {
+        return -1;
+    }
+    if (m_enabled) {
+        const int proxyRow = nthOverflowProxyRow(overflowIndex);
+        return (proxyRow >= 0) ? m_proxyToSource.value(proxyRow, -1) : -1;
+    } else {
+        const int folderRow = (m_maxVisible - 1) + overflowIndex;
+        return (folderRow < m_folderModel->rowCount()) ? folderRow : -1;
+    }
+}
+
+void Positioner::compactVisible()
+{
+    if (!m_enabled || m_maxVisible <= 0 || !m_folderModel) {
+        return;
+    }
+
+    const int slotEnd = (realCount() > m_maxVisible) ? m_maxVisible - 1 : m_maxVisible;
+
+    for (int dst = 0; dst < slotEnd; ++dst) {
+        if (!isBlank(dst)) {
+            continue;
+        }
+        for (int src = dst + 1; src < slotEnd; ++src) {
+            if (isBlank(src))
+                continue;
+            const int sourceRow = m_proxyToSource.value(src, -1);
+            if (sourceRow < 0)
+                continue;
+            m_proxyToSource.remove(src);
+            m_proxyToSource.insert(dst, sourceRow);
+            m_sourceToProxy[sourceRow] = dst;
+            break;
+        }
+    }
+}
+
+void Positioner::ensureOverflowSlot(bool emitReset)
+{
+    if (!m_enabled || m_maxVisible <= 0 || !m_folderModel) {
+        return;
+    }
+
+    int total = (int)m_proxyToSource.size();
+    if (total <= m_maxVisible) {
+        return;
+    }
+
+    int buttonSlot = m_maxVisible - 1;
+    if (isBlank(buttonSlot)) {
+        return;
+    }
+
+    int sourceRow = m_proxyToSource.value(buttonSlot, -1);
+    if (sourceRow < 0) {
+        return;
+    }
+
+    const int safeLimit = m_maxVisible + m_folderModel->rowCount() + 1;
+    int overflowSlot = m_maxVisible;
+    while (overflowSlot < safeLimit && m_proxyToSource.contains(overflowSlot)) {
+        ++overflowSlot;
+    }
+    if (overflowSlot >= safeLimit) {
+        if (emitReset) {
+            beginResetModel();
+            endResetModel();
+        }
+        return;
+    }
+
+    m_proxyToSource.remove(buttonSlot);
+    m_proxyToSource.insert(overflowSlot, sourceRow);
+    m_sourceToProxy[sourceRow] = overflowSlot;
+
+    m_changedPositions[m_folderModel->data(m_folderModel->index(sourceRow, 0), FolderModel::UrlRole).toString()] = std::nullopt;
+
+    updatePositionsList();
+    savePositionsConfig();
+
+    if (emitReset) {
+        beginResetModel();
+        endResetModel();
+    }
+
+    Q_EMIT overflowCountChanged();
+}
+
+void Positioner::fillFromOverflow()
+{
+    if (!m_enabled || m_maxVisible <= 0 || !m_folderModel) {
+        return;
+    }
+
+    int filledCount = 0;
+
+    const int slotEnd = (realCount() <= m_maxVisible) ? m_maxVisible : m_maxVisible - 1;
+
+    for (int slot = 0; slot < slotEnd; ++slot) {
+        if (!isBlank(slot)) {
+            continue;
+        }
+
+        int overflowSlot = m_maxVisible;
+        const int last = lastRow();
+        while (overflowSlot <= last && isBlank(overflowSlot)) {
+            ++overflowSlot;
+        }
+        if (overflowSlot > last) {
+            break;
+        }
+
+        int sourceRow = m_proxyToSource.value(overflowSlot, -1);
+        if (sourceRow < 0) {
+            break;
+        }
+
+        m_proxyToSource.remove(overflowSlot);
+        m_proxyToSource.insert(slot, sourceRow);
+        m_sourceToProxy[sourceRow] = slot;
+
+        m_changedPositions[m_folderModel->data(m_folderModel->index(sourceRow, 0), FolderModel::UrlRole).toString()] = std::nullopt;
+
+        const QModelIndex idx = index(slot, 0);
+        Q_EMIT dataChanged(idx, idx);
+        ++filledCount;
+    }
+
+    if (filledCount > 0) {
+        updatePositionsList();
+        savePositionsConfig();
+        Q_EMIT overflowCountChanged();
+    }
 }
 
 #include "moc_positioner.cpp"

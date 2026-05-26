@@ -25,31 +25,21 @@ QPoint SubDialog::popupPosition(QQuickItem *item, const QSize &size)
         return QPoint(0, 0);
     }
 
-    QPointF pos = item->mapToScene(QPointF(0, 0));
-    pos = item->window()->mapToGlobal(pos.toPoint());
+    QPointF itemPos = item->mapToScene(QPointF(0, 0));
+    itemPos = item->window()->mapToGlobal(itemPos.toPoint());
 
-    pos.setX(pos.x() + item->width() / 2);
-    pos.setY(pos.y() + item->height() / 2);
+    const qreal itemW = item->width();
+    const qreal itemH = item->height();
+    const QRect avail = availableScreenRectForItem(item);
 
-    if (QGuiApplication::layoutDirection() == Qt::RightToLeft) {
-        pos.setX(pos.x() - size.width());
-    }
+    const qreal x = qBound(static_cast<qreal>(avail.left()), itemPos.x() + itemW / 2.0 - size.width() / 2.0, static_cast<qreal>(avail.right() - size.width()));
+    const qreal spaceAbove = itemPos.y() - avail.top();
+    const qreal spaceBelow = avail.bottom() - (itemPos.y() + itemH);
+    const qreal y = qBound(static_cast<qreal>(avail.top()),
+                           spaceAbove >= spaceBelow ? itemPos.y() - size.height() : itemPos.y() + itemH,
+                           static_cast<qreal>(avail.bottom() - size.height()));
 
-    QRect avail = availableScreenRectForItem(item);
-
-    if (pos.x() + size.width() > avail.right()) {
-        pos.setX(pos.x() - size.width());
-    }
-
-    if (pos.x() < avail.left()) {
-        pos.setX(pos.x() + size.width());
-    }
-
-    if (pos.y() + size.height() > avail.bottom()) {
-        pos.setY(pos.y() - size.height());
-    }
-
-    return pos.toPoint();
+    return QPoint(qRound(x), qRound(y));
 }
 
 QRect SubDialog::availableScreenRectForItem(QQuickItem *item) const

@@ -24,6 +24,8 @@ class Positioner : public QAbstractItemModel
     Q_PROPERTY(FolderModel *folderModel READ folderModel WRITE setFolderModel NOTIFY folderModelChanged)
     Q_PROPERTY(int perStripe READ perStripe WRITE setPerStripe NOTIFY perStripeChanged)
     Q_PROPERTY(int optimalStripes MEMBER m_optimalStripes)
+    Q_PROPERTY(int maxVisible READ maxVisible WRITE setMaxVisible NOTIFY maxVisibleChanged)
+    Q_PROPERTY(int overflowCount READ overflowCount NOTIFY overflowCountChanged)
 
     struct PositionsHeader {
         int numStripes;
@@ -69,20 +71,6 @@ public:
     Q_INVOKABLE void reset();
 
     /**
-     * Loads the position configuration from a config file,
-     * then calls convertFolderModelData to convert it to
-     * proxyData which can be used later by updatePositions.
-     * @param flags is used for handling if the PerStripe value is updated
-     * on load.
-     */
-    void loadAndApplyPositionsConfig(const QString &resolution = QString());
-
-    /**
-     * Saves the positions in m_positions to a configuration file
-     */
-    void savePositionsConfig();
-
-    /**
      * Performs the move operation in the underlying model.
      *
      * @param moves List of indexes that were moved. Two
@@ -93,6 +81,18 @@ public:
      *         determine the first selected item.
      */
     Q_INVOKABLE int move(const QVariantList &moves, bool save = true);
+
+    int maxVisible() const;
+    void setMaxVisible(int maxVisible);
+
+    int realCount() const;
+    
+    Q_INVOKABLE QVariant overflowData(int overflowIndex, int role) const;
+    Q_INVOKABLE int overflowSourceRow(int overflowIndex) const;
+    Q_INVOKABLE int overflowCount() const;
+
+    void loadAndApplyPositionsConfig(const QString &resolution = QString());
+    void savePositionsConfig();
 
     QHash<int, QByteArray> roleNames() const override;
 
@@ -127,6 +127,8 @@ Q_SIGNALS:
     void folderModelChanged() const;
     void perStripeChanged() const;
     void appletChanged() const;
+    void maxVisibleChanged();
+    void overflowCountChanged();
 
 private Q_SLOTS:
     void sourceStatusChanged();
@@ -151,9 +153,7 @@ private:
     int firstRow() const;
     int lastRow() const;
     int firstFreeRow() const;
-    // Converts data from folderModel to proxy data
     void convertFolderModelData();
-    // Turns proxyToSource data into positions QStringList
     void updatePositionsList(int perStripeForPositions = 0);
     void flushPendingChanges(bool inserted);
     void connectSignals(FolderModel *model);
@@ -165,8 +165,14 @@ private:
     QPair<bool, bool> restoreChangedPositions();
     void maybeRestoreAndApplyChangedPositions(bool forceConvertAndSave);
 
+    void ensureOverflowSlot(bool emitReset = true);
+    void fillFromOverflow();
+    void compactVisible();
+    int nthOverflowProxyRow(int n) const;
+
     bool m_enabled;
     FolderModel *m_folderModel;
+    int m_maxVisible = 0;
 
     int m_perStripe;
     int m_optimalStripes = 0;
@@ -184,7 +190,8 @@ private:
 
     QHash<int, int> m_proxyToSource;
     QHash<int, int> m_sourceToProxy;
-    bool m_beginInsertRowsCalled = false; // used to sync the amount of begin/endInsertRows calls
+    bool m_beginInsertRowsCalled = false;
+    bool m_pendingOverflowReset = false;
 
     QString m_resolution;
 
