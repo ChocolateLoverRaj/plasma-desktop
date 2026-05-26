@@ -94,9 +94,6 @@ ViewPropertiesMenu::ViewPropertiesMenu(QObject *parent)
     m_previews = m_menu->addAction(QIcon::fromTheme(QStringLiteral("view-preview")), i18n("Show Previews"), this, &ViewPropertiesMenu::previewsChanged);
     m_previews->setCheckable(true);
 
-    m_overflow = m_menu->addAction(QIcon::fromTheme(QStringLiteral("view-fullscreen")), i18nc("@item:inmenu limit desktop icons to visible area, overflow to popup", "Limit to Screen"), this, &ViewPropertiesMenu::overflowChanged);
-    m_overflow->setCheckable(true);
-
     m_locked = m_menu->addAction(QIcon::fromTheme(QStringLiteral("lock")),
                                  i18nc("@item:inmenu lock icon positions in place", "Locked"),
                                  this,
@@ -201,17 +198,6 @@ void ViewPropertiesMenu::setPreviews(bool previews)
 {
     if (m_previews->isChecked() != previews) {
         m_previews->setChecked(previews);
-    }
-}
-
-bool ViewPropertiesMenu::overflow() const
-{
-    return m_overflow->isChecked();
-}
-void ViewPropertiesMenu::setOverflow(bool overflow)
-{
-    if (m_overflow->isChecked() != overflow) {
-        m_overflow->setChecked(overflow);
     }
 }
 

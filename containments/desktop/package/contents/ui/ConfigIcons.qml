@@ -37,7 +37,6 @@ KCM.SimpleKCM {
     property alias cfg_selectionMarkers: selectionMarkers.checked
     property alias cfg_renameInline: renameInline.checked
     property alias cfg_popups: popups.checked
-    property alias cfg_enableOverflow: enableOverflow.checked
     property alias cfg_previews: previews.checked
     property var cfg_previewPlugins
     property alias cfg_viewMode: viewMode.currentIndex
@@ -315,13 +314,6 @@ KCM.SimpleKCM {
             visible: !configIcons.isPopup
 
             text: i18nc("@option:check When hovering over icons…", "Show folder preview popups")
-        }
-
-        CheckBox {
-            id: enableOverflow
-            visible: !configIcons.isPopup
-
-            text: i18nc("@option:check", "Disable desktop stretching")
         }
 
         Item {

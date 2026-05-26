@@ -37,12 +37,6 @@ Folder.SubDialog {
 
     property alias url: folderView.url
 
-    property int externalMaxVisible: -1
-    property var externalPositioner: null
-    property int viewMode: Folder.Positioner.FolderDialogView
-
-    signal aboutToBeDestroyed()
-
     location: PlasmaCore.Types.Floating
     hideOnWindowDeactivate: (allowClosing && (childDialog === null))
 
@@ -71,10 +65,6 @@ Folder.SubDialog {
             dialog: dialog
 
             locked: true
-
-            viewMode: dialog.viewMode
-            externalMaxVisible: dialog.externalMaxVisible
-            externalPositioner: dialog.externalPositioner
 
             sortMode: ((Plasmoid.configuration.sortMode === 0) ? 1 : Plasmoid.configuration.sortMode)
             filterMode: 0
@@ -135,6 +125,5 @@ Folder.SubDialog {
 
     Component.onDestruction: {
         closeTimer.stop();
-        dialog.aboutToBeDestroyed();
     }
 }

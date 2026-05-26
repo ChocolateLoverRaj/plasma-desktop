@@ -61,10 +61,6 @@ FocusScope {
     property string searchString: ""
 
     property int previouslySelectedItemIndex: -1
-    property int viewMode: Folder.Positioner.DesktopView
-    property int externalMaxVisible: -1
-    property var externalPositioner: positioner
-    readonly property bool overflowEnabled: main.viewMode === Folder.Positioner.DesktopView && Plasmoid.configuration.enableOverflow
 
     function positionViewAtBeginning() {
         gridView.positionViewAtBeginning();
@@ -130,103 +126,10 @@ FocusScope {
 
         if (item && !item.blank) {
             gridView.currentIndex = item.index
-            return gridIndexToFolderRow(item.index);
+            return positioner.map(item.index);
         }
 
         return -1;
-    }
-
-    function gridIndexToFolderRow(gridIndex) {
-        if (gridIndex < 0) {
-            return -1;
-        }
-
-        if (main.viewMode === Folder.Positioner.FolderDialogView) {
-            return positioner.map(gridIndex);
-        }
-
-        if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-            const itemUrl = desktopModel.urlForProxyRow(gridIndex);
-            return itemUrl ? activeFolderModel().indexForUrl(itemUrl) : -1;
-        }
-
-        if (!main.overflowEnabled) {
-            return positioner.map(gridIndex);
-        }
-
-        return desktopModel.folderRowForProxyRow(gridIndex);
-    }
-
-    function activeGridModel() {
-        if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-            return desktopModel;
-        }
-        if (main.viewMode === Folder.Positioner.FolderDialogView || !main.overflowEnabled) {
-            return positioner;
-        }
-        return desktopModel;
-    }
-
-    function activeSelectionPositioner() {
-        if (main.viewMode === Folder.Positioner.OverflowDialogView && main.externalPositioner) {
-            return main.externalPositioner;
-        }
-        return positioner;
-    }
-
-    function activeFolderModel() {
-        if (main.viewMode === Folder.Positioner.OverflowDialogView
-            && main.externalPositioner
-            && main.externalPositioner.folderModel) {
-            return main.externalPositioner.folderModel;
-        }
-        return dir;
-    }
-
-    function gridIndexToSelectionIndex(gridIndex) {
-        if (gridIndex < 0) {
-            return -1;
-        }
-        if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-            return desktopModel.sourceRowForProxyRow(gridIndex);
-        }
-        return gridIndex;
-    }
-
-    function selectionIndexToGridIndex(selectionIndex) {
-        if (selectionIndex < 0) {
-            return -1;
-        }
-        if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-            return desktopModel.proxyRowForSourceRow(selectionIndex);
-        }
-        return selectionIndex;
-    }
-
-    function syncSelectionToLocalDir() {
-        dir.clearSelection();
-        const selectedRows = [];
-        for (let i = 0; i < gridView.count; i++) {
-            const item = gridView.itemAtIndex(i);
-            if (item && !item.blank && item.selected) {
-                const url = desktopModel.urlForProxyRow(i);
-                const localRow = dir.indexForUrl(url);
-                if (localRow >= 0) {
-                    selectedRows.push(localRow);
-                }
-            }
-        }
-        if (selectedRows.length > 0) {
-            dir.updateSelection(selectedRows, false);
-        }
-        generateDragImage();
-    }
-
-    function refreshOverflowState() {
-        Qt.callLater(() => {
-            desktopModel.refresh();
-            gridView.forceLayout();
-        });
     }
 
     function drop(target, event, pos) {
@@ -236,7 +139,7 @@ FocusScope {
         let dragIndex = gridView.safeIndexAt(dragPos.x, dragPos.y);
 
         if (listener.dragX === -1 || dragIndex !== dropIndex) {
-            activeFolderModel().drop(target, event, dropItemAt(dropPos), main.isRootView && Plasmoid.isContainment && !Plasmoid.immutable);
+            dir.drop(target, event, dropItemAt(dropPos), Plasmoid.isContainment && !Plasmoid.immutable);
         }
     }
 
@@ -269,15 +172,8 @@ FocusScope {
         target: root
         function onExpandedChanged() {
             if (root.expanded && dir.status === Folder.FolderModel.Ready && !gridView.model) {
-                gridView.model = activeGridModel();
+                gridView.model = positioner;
             }
-        }
-    }
-
-    Connections {
-        target: main.viewMode === Folder.Positioner.DesktopView ? positioner : null
-        function onCompacted() {
-            Qt.callLater(() => { gridView.forceLayout(); });
         }
     }
 
@@ -414,7 +310,7 @@ FocusScope {
                 if (!gridView.ctrlPressed) {
                     gridView.currentIndex = -1;
                     main.previouslySelectedItemIndex = -1;
-                    activeFolderModel().clearSelection();
+                    dir.clearSelection();
                 }
 
                 if (mouse.buttons & Qt.RightButton) {
@@ -434,21 +330,18 @@ FocusScope {
 
                 if (!(pos.x <= hoveredItem.actionsOverlay.width && pos.y <= hoveredItem.actionsOverlay.height)) {
                     if (gridView.shiftPressed && gridView.currentIndex !== -1) {
-                        activeSelectionPositioner().setRangeSelected(
-                            gridIndexToSelectionIndex(gridView.anchorIndex),
-                            gridIndexToSelectionIndex(hoveredItem.index)
-                        );
+                        positioner.setRangeSelected(gridView.anchorIndex, hoveredItem.index);
                     } else {
                         // Deselecting everything else when one item is clicked is handled in onReleased in order to distinguish between drag and click
-                        if (!gridView.ctrlPressed && !activeFolderModel().isSelected(gridIndexToFolderRow(hoveredItem.index))) {
+                        if (!gridView.ctrlPressed && !dir.isSelected(positioner.map(hoveredItem.index))) {
                             main.previouslySelectedItemIndex = -1;
-                            activeFolderModel().clearSelection();
+                            dir.clearSelection();
                         }
 
                         if (gridView.ctrlPressed) {
-                            activeFolderModel().toggleSelected(gridIndexToFolderRow(hoveredItem.index));
+                            dir.toggleSelected(positioner.map(hoveredItem.index));
                         } else {
-                            activeFolderModel().setSelected(gridIndexToFolderRow(hoveredItem.index));
+                            dir.setSelected(positioner.map(hoveredItem.index));
                         }
                     }
 
@@ -459,14 +352,10 @@ FocusScope {
 
                         clearPressState();
 
-                        activeFolderModel().openContextMenu(hoveredItem, mouse.modifiers);
+                        dir.openContextMenu(hoveredItem, mouse.modifiers);
                         mouse.accepted = true;
                     }
                 }
-            }
-
-            if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-                syncSelectionToLocalDir();
             }
 
             main.pressed();
@@ -481,12 +370,9 @@ FocusScope {
                 const pos = mapToItem(hoveredItem.actionsOverlay, mouse.x, mouse.y);
                 if (!(pos.x <= hoveredItem.actionsOverlay.width && pos.y <= hoveredItem.actionsOverlay.height)
                     && (!(gridView.shiftPressed && gridView.currentIndex !== -1) && !gridView.ctrlPressed)) {
-                        activeFolderModel().clearSelection();
-                        activeFolderModel().setSelected(gridIndexToFolderRow(hoveredItem.index));
+                        dir.clearSelection();
+                        dir.setSelected(positioner.map(hoveredItem.index));
                 }
-            }
-            if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-                syncSelectionToLocalDir();
             }
             pressCanceled();
         }
@@ -496,7 +382,7 @@ FocusScope {
                 pressedItem?.hideToolTip();
                 clearPressState();
                 if (hoveredItem) {
-                    activeFolderModel().openContextMenu(hoveredItem, mouse.modifiers);
+                    dir.openContextMenu(hoveredItem, mouse.modifiers);
                 }
             }
         }
@@ -525,7 +411,7 @@ FocusScope {
             if (pos.x < 0 || pos.x > hoveredItem.width || pos.y < 0 || pos.y > hoveredItem.height) {
                 hoveredItem = null;
                 main.previouslySelectedItemIndex = -1;
-                activeFolderModel().clearSelection();
+                dir.clearSelection();
 
                 return;
             // If the hoveredItem is clicked while having a preview popup dialog open,
@@ -556,11 +442,11 @@ FocusScope {
                 if (Qt.styleHints.singleClickActivation || doubleClickInProgress || mouse.source === Qt.MouseEventSynthesizedByQt) {
                     doubleClickInProgress = false
                     if (mouse.modifiers & Qt.AltModifier) {
-                        activeFolderModel().openPropertiesDialog();
+                        dir.openPropertiesDialog();
                     } else if (root.useListViewMode && mouse.button === Qt.LeftButton && hoveredItem.isDir) {
-                        main.doCd(gridIndexToFolderRow(gridView.currentIndex));
+                        main.doCd(positioner.map(gridView.currentIndex));
                     } else {
-                        activeFolderModel().run(gridIndexToFolderRow(gridView.currentIndex));
+                        dir.run(positioner.map(gridView.currentIndex));
                     }
                     main.previouslySelectedItemIndex = gridView.currentIndex;
                     hoveredItem = null;
@@ -631,18 +517,14 @@ FocusScope {
                 return;
             }
 
-            // Drag initiation. 
+            // Drag initiation.
             if (pressX !== -1 && root.isDrag(pressX, pressY, mouse.x, mouse.y)) {
-                if (pressedItem !== null && activeFolderModel().isSelected(gridIndexToFolderRow(pressedItem.index))) {
+                if (pressedItem !== null && dir.isSelected(positioner.map(pressedItem.index))) {
                     pressedItem.hideToolTip();
                     dragX = mouse.x;
                     dragY = mouse.y;
                     gridView.verticalDropHitscanOffset = pressedItem.iconArea.y + (pressedItem.iconArea.height / 2);
-                    if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-                        dir.dragSelected(mouse.x, mouse.y);
-                    } else {
-                        activeFolderModel().dragSelected(mouse.x, mouse.y);
-                    }
+                    dir.dragSelected(mouse.x, mouse.y);
                     dragX = -1;
                     dragY = -1;
                     clearPressState();
@@ -652,7 +534,7 @@ FocusScope {
                         return;
                     }
 
-                    activeFolderModel().pinSelection();
+                    dir.pinSelection();
                     main.rubberBand = rubberBandObject.createObject(gridView.contentItem, {x: cPress.x, y: cPress.y});
                     gridView.interactive = false;
                 }
@@ -910,13 +792,6 @@ FocusScope {
                     width: gridView.cellWidth
                     height: contentHeight ? Math.min(contentHeight, gridView.cellHeight) : gridView.cellHeight
                     isOnRootView: main.isRootView
-                    mapGridToFolderRow: (gridIdx) => {
-                        if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-                            const url = desktopModel.urlForProxyRow(gridIdx);
-                            return url ? dir.indexForUrl(url) : -1;
-                        }
-                        return main.gridIndexToFolderRow(gridIdx);
-                    }
                 }
 
                 onContentXChanged: {
@@ -1045,10 +920,8 @@ FocusScope {
                         currentIndex = cachedRectangleSelection[0];
                     }
 
-                    activeFolderModel().updateSelection(cachedRectangleSelection.map(row => gridIndexToFolderRow(row)), gridView.ctrlPressed);
-                    if (main.viewMode === Folder.Positioner.OverflowDialogView) {
-                        syncSelectionToLocalDir();
-                    }
+                    dir.updateSelection(cachedRectangleSelection.map(row => positioner.map(row)),
+                        gridView.ctrlPressed);
                 }
 
                 function makeIconSize() {
@@ -1061,10 +934,10 @@ FocusScope {
 
                 function updateSelection(modifier) {
                     if (modifier & Qt.ShiftModifier) {
-                        activeSelectionPositioner().setRangeSelected( gridIndexToSelectionIndex(anchorIndex), gridIndexToSelectionIndex(currentIndex));
+                        positioner.setRangeSelected(anchorIndex, currentIndex);
                     } else {
-                        activeFolderModel().clearSelection();
-                        activeFolderModel().setSelected(gridIndexToFolderRow(currentIndex));
+                        dir.clearSelection();
+                        dir.setSelected(positioner.map(currentIndex));
                         if (currentIndex === -1) {
                             main.previouslySelectedItemIndex = -1;
                         }
@@ -1080,25 +953,40 @@ FocusScope {
                 }
 
                 function rectangleSelect(x, y, width, height, rubberBand) {
-                    const selectionPositioner = activeSelectionPositioner();
+                    const rows = (gridView.flow === GridView.FlowLeftToRight);
+                    const stripes = Math.ceil(gridView.count / positioner.perStripe);
+                    const cWidth = gridView.cellWidth - (2 * Kirigami.Units.smallSpacing);
+                    const cHeight = gridView.cellHeight - (2 * Kirigami.Units.smallSpacing);
+                    const midWidth = gridView.cellWidth / 2;
+                    const midHeight = gridView.cellHeight / 2;
                     let indices = [];
 
-                    for (let index = 0; index < gridView.count; index++) {
-                        const selectionIndex = gridIndexToSelectionIndex(index);
-                        if (selectionIndex < 0) {
-                            continue;
-                        }
-                        if (selectionPositioner.isBlank(selectionIndex)) {
-                            continue;
-                        }
+                    for (let s = 0; s < stripes; s++) {
+                        for (let i = 0; i < positioner.perStripe; i++) {
+                            let index = (s * positioner.perStripe) + i;
 
-                        const item = gridView.itemAtIndex(index);
-                        if (!item) {
-                            continue;
-                        }
+                            if (index >= gridView.count) {
+                                break;
+                            }
 
-                        if (rubberBand.intersects(Qt.rect(item.x, item.y, item.width, item.height))) {
-                            indices.push(index)
+                            if (positioner.isBlank(index)) {
+                                continue;
+                            }
+
+                            let itemX = ((rows ? i : s) * gridView.cellWidth);
+                            let itemY = ((rows ? s : i) * gridView.cellHeight);
+
+                            if (gridView.effectiveLayoutDirection === Qt.RightToLeft) {
+                                itemX -= (rows ? gridView.contentX : gridView.originX);
+                                itemX += cWidth;
+                                itemX = (rows ? gridView.width : gridView.contentItem.width) - itemX;
+                            }
+
+                            const item = gridView.contentItem.childAt(itemX + midWidth, itemY + midHeight);
+                            if (item && rubberBand.intersects(Qt.rect(item.x, item.y, item.width, item.height))) {
+                                indices.push(index)
+                            }
+
                         }
                     }
 
@@ -1106,11 +994,11 @@ FocusScope {
                 }
 
                 function runOrCdSelected() {
-                    if (currentIndex !== -1 && activeFolderModel().hasSelection()) {
+                    if (currentIndex !== -1 && dir.hasSelection()) {
                         if (root.useListViewMode && currentItem.isDir) {
-                            main.doCd(gridIndexToFolderRow(currentIndex));
+                            main.doCd(positioner.map(currentIndex));
                         } else {
-                            activeFolderModel().runSelected();
+                            dir.runSelected();
                         }
                     }
                 }
@@ -1120,7 +1008,7 @@ FocusScope {
 
                 Keys.onReturnPressed: event => {
                     if (event.modifiers === Qt.AltModifier) {
-                        activeFolderModel().openPropertiesDialog();
+                        dir.openPropertiesDialog();
                     } else {
                         runOrCdSelected();
                     }
@@ -1129,9 +1017,9 @@ FocusScope {
                 Keys.onEnterPressed: event => Keys.returnPressed(event)
 
                 Keys.onMenuPressed: event => {
-                    if (currentIndex !== -1 && activeFolderModel().hasSelection() && currentItem) {
-                        activeFolderModel().setSelected(gridIndexToFolderRow(currentIndex));
-                        activeFolderModel().openContextMenu(currentItem.frame, event.modifiers);
+                    if (currentIndex !== -1 && dir.hasSelection() && currentItem) {
+                        dir.setSelected(positioner.map(currentIndex));
+                        dir.openContextMenu(currentItem, event.modifiers);
                     } else {
                         // Otherwise let the containment handle it.
                         event.accepted = false;
@@ -1141,7 +1029,7 @@ FocusScope {
                 Keys.onEscapePressed: event => {
                     if (!main.editor || !main.editor.targetItem) {
                         main.previouslySelectedItemIndex = -1;
-                        activeFolderModel().clearSelection();
+                        dir.clearSelection();
                         event.accepted = false;
                     }
                 }
@@ -1152,7 +1040,7 @@ FocusScope {
                     }
 
                     onDeleteFile: {
-                        activeFolderModel().deleteSelected();
+                        dir.deleteSelected();
                     }
 
                     onRenameFile: {
@@ -1160,7 +1048,7 @@ FocusScope {
                     }
 
                     onMoveToTrash: {
-                        const action = activeFolderModel().action("trash");
+                        const action = dir.action("trash");
                         if (action && action.enabled) {
                             action.trigger();
                         }
@@ -1196,20 +1084,17 @@ FocusScope {
                         currentIndex = count - 1;
                         updateSelection(event.modifiers);
                     } else if (event.matches(StandardKey.Copy)) {
-                        activeFolderModel().copy();
+                        dir.copy();
                     } else if (event.matches(StandardKey.Paste)) {
-                        activeFolderModel().paste();
+                        dir.paste();
                     } else if (event.matches(StandardKey.Cut)) {
-                        activeFolderModel().cut();
+                        dir.cut();
                     } else if (event.matches(StandardKey.Undo)) {
-                        activeFolderModel().undo();
+                        dir.undo();
                     } else if (event.matches(StandardKey.Refresh)) {
                         dir.refresh();
                     } else if (event.matches(StandardKey.SelectAll)) {
-                        activeSelectionPositioner().setRangeSelected(
-                            gridIndexToSelectionIndex(0),
-                            gridIndexToSelectionIndex(count - 1)
-                        );
+                        positioner.setRangeSelected(0, count - 1);
                     } else if ( (!Plasmoid.isContainment || !main.krunnerAvailable || Plasmoid.configuration.useTypeAhead) && event.text.length === 1 && event.modifiers === Qt.NoModifier) {
                         // If View is not the Desktop there is no need to check if useTypeAhead is enabled.
                         typeAheadTimer.restart();
@@ -1266,10 +1151,9 @@ FocusScope {
                         if (dir.resolvedUrl !== dir.resolve(Plasmoid.configuration.url)) {
                             main.doBack();
                         }
-                    } else if (activeSelectionPositioner().enabled) {
-                        const currentSelectionIndex = gridIndexToSelectionIndex(currentIndex);
-                        const newSelectionIndex = activeSelectionPositioner().nearestItem(currentSelectionIndex, FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.LeftArrow));
-                        const newIndex = selectionIndexToGridIndex(newSelectionIndex);
+                    } else if (positioner.enabled) {
+                        const newIndex = positioner.nearestItem(currentIndex,
+                            FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.LeftArrow));
 
                         if (newIndex !== -1) {
                             currentIndex = newIndex;
@@ -1290,13 +1174,12 @@ FocusScope {
 
                 Keys.onRightPressed: event => {
                     if (root.isPopup && root.useListViewMode) {
-                        if (currentIndex !== -1 && activeFolderModel().hasSelection() && currentItem.isDir) {
-                            main.doCd(gridIndexToFolderRow(currentIndex));
+                        if (currentIndex !== -1 && dir.hasSelection() && currentItem.isDir) {
+                            main.doCd(positioner.map(currentIndex));
                         }
-                    } else if (activeSelectionPositioner().enabled) {
-                        const currentSelectionIndex = gridIndexToSelectionIndex(currentIndex);
-                        const newSelectionIndex = activeSelectionPositioner().nearestItem(currentSelectionIndex, FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.RightArrow));
-                        const newIndex = selectionIndexToGridIndex(newSelectionIndex);
+                    } else if (positioner.enabled) {
+                        const newIndex = positioner.nearestItem(currentIndex,
+                            FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.RightArrow));
 
                         if (newIndex !== -1) {
                             currentIndex = newIndex;
@@ -1316,10 +1199,9 @@ FocusScope {
                 }
 
                 Keys.onUpPressed: event => {
-                    if (activeSelectionPositioner().enabled) {
-                        const currentSelectionIndex = gridIndexToSelectionIndex(currentIndex);
-                        const newSelectionIndex = activeSelectionPositioner().nearestItem(currentSelectionIndex, FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.UpArrow));
-                        const newIndex = selectionIndexToGridIndex(newSelectionIndex);
+                    if (positioner.enabled) {
+                        const newIndex = positioner.nearestItem(currentIndex,
+                            FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.UpArrow));
 
                         if (newIndex !== -1) {
                             currentIndex = newIndex;
@@ -1339,10 +1221,9 @@ FocusScope {
                 }
 
                 Keys.onDownPressed: event => {
-                    if (activeSelectionPositioner().enabled) {
-                        const currentSelectionIndex = gridIndexToSelectionIndex(currentIndex);
-                        const newSelectionIndex = activeSelectionPositioner().nearestItem(currentSelectionIndex, FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.DownArrow));
-                        const newIndex = selectionIndexToGridIndex(newSelectionIndex);
+                    if (positioner.enabled) {
+                        const newIndex = positioner.nearestItem(currentIndex,
+                            FolderTools.effectiveNavDirection(gridView.flow, gridView.effectiveLayoutDirection, Qt.DownArrow));
 
                         if (newIndex !== -1) {
                             currentIndex = newIndex;
@@ -1372,36 +1253,10 @@ FocusScope {
 
                     function onIconSizeChanged() {
                         gridView.iconSize = gridView.makeIconSize();
-                        main.refreshOverflowState();
                     }
 
                     function onViewModeChanged() {
                         gridView.iconSize = gridView.makeIconSize();
-                        main.refreshOverflowState();
-                    }
-
-                    function onArrangementChanged() {
-                        main.refreshOverflowState();
-                    }
-
-                    function onSortModeChanged() {
-                        main.refreshOverflowState();
-                    }
-
-                    function onSortDescChanged() {
-                        main.refreshOverflowState();
-                    }
-
-                    function onSortDirsFirstChanged() {
-                        main.refreshOverflowState();
-                    }
-
-                    function onTextLinesChanged() {
-                        main.refreshOverflowState();
-                    }
-
-                    function onLabelWidthChanged() {
-                        main.refreshOverflowState();
                     }
 
                     function onUrlChanged() {
@@ -1442,29 +1297,23 @@ FocusScope {
 
             onListingCompleted: {
                 if (!gridView.model && root.expanded) {
-                    gridView.model = activeGridModel()
+                    gridView.model = positioner;
                     gridView.currentIndex = isPopup ? 0 : -1;
                 } else if (main.goingBack) {
                     main.goingBack = false;
                     gridView.currentIndex = Math.min(main.lastPosition.index, gridView.count - 1);
-                    setSelected(gridIndexToFolderRow(gridView.currentIndex));
+                    setSelected(positioner.map(gridView.currentIndex));
                     gridView.contentY = main.lastPosition.yPosition * gridView.contentHeight;
                 }
             }
 
             onMove: (x, y, urls) => {
-                const activePositioner = main.viewMode === Folder.Positioner.OverflowDialogView
-                    ? (main.externalPositioner ? main.externalPositioner : positioner)
-                    : positioner;
-                if (!activePositioner.enabled) {
+                if (!positioner.enabled) {
                     return;
                 }
-                const moveModel = activeFolderModel();
                 const rows = (gridView.flow === GridView.FlowLeftToRight);
                 const dropPos = gridView.mapToItem(gridView.contentItem, x, y);
-                const perStripe = activePositioner.perStripe;
-                const maxCol = rows ? Math.floor(gridView.width / gridView.cellWidth) : Math.floor(gridView.height / gridView.cellHeight);
-                const maxRow = rows ? Math.floor(gridView.height / gridView.cellHeight) : Math.floor(gridView.width / gridView.cellWidth);
+                const leftEdge = Math.min(gridView.contentX, gridView.originX);
 
                 let moves = []
                 let itemX = -1;
@@ -1526,8 +1375,7 @@ FocusScope {
                 if (moves.length) {
                     // Update also the currentIndex, otherwise it
                     // is not set properly.
-                    const movedIndex = main.overflowEnabled ? activePositioner.moveBounded(moves) : activePositioner.move(moves);
-                    gridView.currentIndex = selectionIndexToGridIndex(movedIndex);
+                    gridView.currentIndex = positioner.move(moves);
                     gridView.forceLayout();
                 }
 
@@ -1538,24 +1386,9 @@ FocusScope {
         Folder.Positioner {
             id: positioner
 
-            enabled: main.isRootView && (main.sortMode === -1 || main.overflowEnabled)
+            enabled: main.isRootView && main.sortMode === -1
 
             folderModel: dir
-            viewMode: main.viewMode
-            overflowEnabled: main.overflowEnabled
-
-            maxVisible: {
-                if (main.viewMode !== Folder.Positioner.DesktopView) {
-                    return main.externalMaxVisible;
-                }
-                if (!main.overflowEnabled) {
-                    return -1;
-                }
-                if (!gridView || gridView.cellWidth <= 0 || gridView.cellHeight <= 0) {
-                    return 0;
-                }
-                return Math.max(0, Math.floor(gridView.width / gridView.cellWidth) * Math.floor(gridView.height / gridView.cellHeight));
-            }
 
             optimalStripes: Math.floor((gridView.flow === GridView.FlowLeftToRight)
                 ? (gridView.height / gridView.cellHeight)
@@ -1568,45 +1401,6 @@ FocusScope {
                 // When reset, listener.pressedItem will be invalidated.
                 listener.clearPressState();
             }
-        }
-
-        Folder.DesktopItemsProxyModel {
-            id: desktopModel
-
-            sourceModel: main.viewMode == Folder.Positioner.OverflowDialogView ? main.externalPositioner : positioner
-            viewMode: main.viewMode
-            maxVisible: main.viewMode == Folder.Positioner.DesktopView ? (main.overflowEnabled ? positioner.maxVisible : -1) : main.externalMaxVisible
-        }
-
-        Item {
-            id: overflowOverlay
-
-            visible: main.overflowEnabled && positioner.lastFreeIndex >= 0 && positioner.realCount > positioner.maxVisible
-            z: 1
-
-            width:  gridView.cellWidth
-            height: gridView.cellHeight
-
-            readonly property int columns: Math.max(1, Math.floor(gridView.width / gridView.cellWidth))
-            readonly property int column: positioner.lastFreeIndex % columns
-            readonly property int row:    Math.floor(positioner.lastFreeIndex / columns)
-
-            x: gridView.layoutDirection === Qt.RightToLeft ? (gridView.width - (column + 1) * width) : (column * width)
-            y: row * height
-
-            OverflowDelegate {
-                anchors.fill: parent
-                folderUrl: main.url
-                externalMaxVisible: positioner.maxVisible
-                iconSize: gridView.iconSize
-                externalPositioner: positioner;
-            }
-        }
-
-        Binding {
-            target: gridView
-            property: "model"
-            value: activeGridModel()
         }
 
         Folder.ItemViewAdapter {
@@ -1633,7 +1427,7 @@ FocusScope {
 
                 onCommit: {
                     if (targetItem) {
-                        dir.rename(gridIndexToFolderRow(targetItem.index), text);
+                        dir.rename(positioner.map(targetItem.index), text);
                         targetItem = null;
                         gridView.forceActiveFocus();
                     }
