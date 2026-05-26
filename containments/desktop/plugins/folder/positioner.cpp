@@ -1284,16 +1284,18 @@ void Positioner::onItemRenamed(const QString &filename, const QString &newFilena
     // "m_toRename" has 3 items: filename, row, stripe-pos
     if (m_toRename.has_value() && m_toRename->first == filename && filename != newFilename) {
         // Restore item position after rename
-        if (auto positionsIt = m_positions.find(newFilename); positionsIt != m_positions.end()) {
-            // Assign two items: row, stripe-pos
-            positionsIt->stripe = m_toRename->second.stripe;
-            positionsIt->pos = m_toRename->second.pos;
-            convertFolderModelData();
+        if (auto positionsIt = m_positions.find(filename); positionsIt != m_positions.end()) {
+            m_positions[newFilename] = {
+                .stripe = qMax(0, positionsIt->stripe),
+                .pos = qMax(0, positionsIt->pos),
+            };
         }
     }
+    m_positions.remove(filename);
     m_toRename.reset();
     m_changedPositions[newFilename] = std::nullopt;
     savePositionsConfig();
+    convertFolderModelData();
 }
 
 // Save positions only when listing is done, so we
