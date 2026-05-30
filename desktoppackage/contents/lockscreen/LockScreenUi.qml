@@ -171,7 +171,7 @@ Item {
         }
         Timer {
             id: fadeoutTimer
-            interval: 10000
+            interval: 30000
             onTriggered: {
                 mainBlock.mainPasswordBox.showPassword = false;
                 lockScreenRoot.uiVisible = false;
