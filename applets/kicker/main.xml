@@ -95,6 +95,22 @@
       <label>The amount of columns in the Favorites Dashboard grid.</label>
       <default>3</default>
     </entry>
+    <entry name="favoritesSidebarTopCategory" type="Enum">
+      <label>The category of favorites that appears at the top of Kicker sidebar. Option "Default" responds to the widget's location.</label>
+      <choices>
+        <choice name="Adaptive"/>
+        <choice name="Applications"/>
+        <choice name="SystemActions"/>
+      </choices>
+      <default>0</default>
+    </entry>
+    <entry name="favoritesSidebarBottomAlignment" type="Enum">
+      <label>Whether the bottom category in Kicker's favorites sidebar, in case the sidebar is longer than needed, is aligned directly after the first category (empty space at the end) or at the end of the sidebar (empty space in the middle). Option "Adaptive" responds to the widget's location. </label>
+      <choice name="Adaptive"/>
+      <choice name="After" />
+      <choice name="End" />
+      <default>0</default>
+    </entry>
 
   </group>
 </kcfg>
