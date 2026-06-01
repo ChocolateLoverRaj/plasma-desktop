@@ -40,7 +40,7 @@ QString DesktopSchemeHelper::getDesktopUrl(const QString &absoluteUrlString)
             relativePath.chop(1);
         }
 
-        QString relativeUrlString = QStringLiteral("desktop:/") + relativePath + QStringLiteral("/");
+        QString relativeUrlString = QStringLiteral("desktop:/") + relativePath;
 
         // Collapse redundant slashes
         QRegularExpression slashRegex(QStringLiteral("/+"));
