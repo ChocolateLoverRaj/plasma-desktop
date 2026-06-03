@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects as GE
 
+import org.kde.graphicaleffects as KDEGraphicalEffects
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents3
@@ -242,6 +243,23 @@ ColumnLayout {
 
         readonly property /*undefined|WId where WId = int|string*/ var winId:
             toolTipDelegate.isWin ? toolTipDelegate.windows[root.index] : undefined
+        readonly property Item activeThumbnailItem: pipeWireLoader.active ? pipeWireLoader.item : thumbnailLoader.item
+        readonly property size activeThumbnailSourceSize: {
+            if (pipeWireLoader.active) {
+                const streamSize = pipeWireLoader.item?.streamSize;
+                if (streamSize && streamSize.width > 0 && streamSize.height > 0) {
+                    return streamSize;
+                }
+            }
+
+            const paintedWidth = Math.round(thumbnailLoader.item?.paintedWidth ?? 0);
+            const paintedHeight = Math.round(thumbnailLoader.item?.paintedHeight ?? 0);
+            if (paintedWidth > 0 && paintedHeight > 0) {
+                return Qt.size(paintedWidth, paintedHeight);
+            }
+
+            return Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+        }
 
         // There's no PlasmaComponents3 version
         PlasmaExtras.Highlight {
@@ -325,19 +343,30 @@ ColumnLayout {
         }
 
         Loader {
+            id: filteredThumbnailLoader
             active: Plasmoid.configuration.showToolTips
                 && (((pipeWireLoader.item as PipeWireThumbnail)?.hasThumbnail ?? false) || (thumbnailLoader.status === Loader.Ready && !root.isMinimized))
             asynchronous: true
             visible: active
             anchors.fill: pipeWireLoader.active ? pipeWireLoader : thumbnailLoader
 
-            sourceComponent: GE.DropShadow {
-                horizontalOffset: 0
-                verticalOffset: 3
-                radius: 8
-                samples: Math.round(radius * 1.5)
-                color: "Black"
-                source: pipeWireLoader.active ? pipeWireLoader.item : thumbnailLoader.item // source could be undefined when albumArt is available, so put it in a Loader.
+            sourceComponent: Item {
+                GE.DropShadow {
+                    anchors.fill: parent
+                    horizontalOffset: 0
+                    verticalOffset: 3
+                    radius: 8
+                    samples: Math.round(radius * 1.5)
+                    color: "Black"
+                    source: lanczosThumbnail
+                }
+
+                KDEGraphicalEffects.Lanczos {
+                    id: lanczosThumbnail
+                    anchors.fill: parent
+                    source: thumbnailSourceItem.activeThumbnailItem
+                    sourceSize: thumbnailSourceItem.activeThumbnailSourceSize
+                }
             }
         }
 
