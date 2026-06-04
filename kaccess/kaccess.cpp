@@ -353,9 +353,6 @@ bool KAccessApp::nativeEventFilter(const QByteArray &eventType, void *message, q
             case XCB_XKB_EVENT_TYPE_BELL_NOTIFY:
                 xkbBellNotify(reinterpret_cast<xcb_xkb_bell_notify_event_t *>(event));
                 break;
-            case XCB_XKB_EVENT_TYPE_CONTROLS_NOTIFY:
-                // xkbControlsNotify(reinterpret_cast<xcb_xkb_controls_notify_event_t *>(event));
-                break;
             }
             return true;
         }
