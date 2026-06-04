@@ -54,6 +54,8 @@ class InputDevice : public QObject
     Q_PROPERTY(bool supportsScrollOnButtonDown READ supportsScrollOnButtonDown CONSTANT FINAL)
     Q_PROPERTY(bool scrollOnButtonDownEnabledByDefault READ scrollOnButtonDownEnabledByDefault CONSTANT FINAL)
     Q_PROPERTY(bool scrollOnButtonDown READ isScrollOnButtonDown WRITE setScrollOnButtonDown NOTIFY scrollOnButtonDownChanged FINAL)
+    Q_PROPERTY(quint32 defaultScrollButton READ defaultScrollButton CONSTANT FINAL)
+    Q_PROPERTY(quint32 scrollButton READ scrollButton WRITE setScrollButton NOTIFY scrollButtonChanged FINAL)
     // The only unique property to the Wayland backend
     Q_PROPERTY(qreal scrollFactor READ scrollFactor WRITE setScrollFactor NOTIFY scrollFactorChanged FINAL)
 
@@ -124,6 +126,10 @@ public:
     virtual bool isScrollOnButtonDown() const = 0;
     virtual void setScrollOnButtonDown(bool set) = 0;
 
+    virtual quint32 defaultScrollButton() const = 0;
+    virtual quint32 scrollButton() const = 0;
+    virtual void setScrollButton(quint32 button) = 0;
+
     virtual qreal scrollFactor() const = 0;
     virtual void setScrollFactor(qreal set) = 0;
 
@@ -138,6 +144,7 @@ Q_SIGNALS:
     void middleEmulationChanged();
     void naturalScrollChanged();
     void scrollOnButtonDownChanged();
+    void scrollButtonChanged();
     // The only unique property to the Wayland backend
     void scrollFactorChanged();
 };
