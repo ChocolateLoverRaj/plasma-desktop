@@ -22,7 +22,6 @@ from desktoptest import name_has_owner, start_kactivitymanagerd
 
 KDE_VERSION: Final = 6
 KCM_ID: Final = "kcm_keys"
-KGLOBALACCELD_PATH: Final = os.getenv("KGLOBALACCELD_PATH", "/usr/libexec/kglobalacceld")
 
 
 class KCMTest(unittest.TestCase):
@@ -32,13 +31,9 @@ class KCMTest(unittest.TestCase):
 
     driver: webdriver.Remote
     kactivitymanagerd: subprocess.Popen | None = None
-    kglobalacceld: subprocess.Popen | None = None
 
     @classmethod
     def setUpClass(cls) -> None:
-        # Start KGlobalAccel daemon service
-        if not name_has_owner(None, "org.kde.kglobalaccel"):
-            cls.kglobalacceld = subprocess.Popen([KGLOBALACCELD_PATH], stdout=sys.stderr, stderr=sys.stderr)
         # Install applications.menu
         cls.kactivitymanagerd = start_kactivitymanagerd()
 
@@ -74,9 +69,6 @@ class KCMTest(unittest.TestCase):
         cls.driver.find_element(AppiumBy.XPATH, "//*[@name='Cancel' and contains(@accessibility-id, 'Button')]").click()
         if cls.kactivitymanagerd is not None:
             cls.kactivitymanagerd.kill()
-        if cls.kglobalacceld is not None:
-            subprocess.check_output([f"kquitapp{KDE_VERSION}", f"kglobalaccel"], stderr=sys.stderr)
-            cls.kglobalacceld.wait()
         cls.driver.quit()
 
     def test_0_open(self) -> None:
