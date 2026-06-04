@@ -55,7 +55,9 @@ void ActivitiesModule::configureActivity(const QString &id)
     if (depth() > 1) {
         pop();
     }
-    push(QStringLiteral("ActivityEditor.qml"), QVariantMap{{QStringLiteral("activityId"), id}});
+
+    const int newActivityIndex = KActivities::Controller().activities().length();
+    push(QStringLiteral("ActivityEditor.qml"), QVariantMap{{QStringLiteral("activityId"), id}, {QStringLiteral("newActivityIndex"), newActivityIndex}});
 }
 
 void ActivitiesModule::newActivity()
@@ -71,6 +73,16 @@ void ActivitiesModule::deleteActivity(const QString &id)
     }
 
     KActivities::Controller().removeActivity(id);
+}
+
+void ActivitiesModule::reorderActivitiesByName()
+{
+    KActivities::Controller().reorderActivitiesByName();
+}
+
+void ActivitiesModule::moveActivityInSortOrder(const QString &id, int newPosition)
+{
+    KActivities::Controller().moveActivityInSortOrder(id, newPosition);
 }
 
 void ActivitiesModule::load()

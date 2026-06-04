@@ -23,6 +23,8 @@ public:
     Q_INVOKABLE void configureActivity(const QString &id);
     Q_INVOKABLE void newActivity();
     Q_INVOKABLE void deleteActivity(const QString &id);
+    Q_INVOKABLE void moveActivityInSortOrder(const QString &id, int newPostion);
+    Q_INVOKABLE void reorderActivitiesByName();
 
     void load() override;
     void handleArgument(const QString &argument);
