@@ -311,21 +311,16 @@ PlasmaCore.ToolTipArea {
             return;
         }
 
-        // Check appid first for app using portal
-        // https://docs.pipewire.org/page_portal.html
-        var streams = pa.streamsForAppId(task.appId);
-        if (!streams.length) {
-            streams = pa.streamsForPid(model.AppPid);
-            if (streams.length) {
-                pa.registerPidMatch(model.AppName);
-            } else {
-                // We only want to fall back to appName matching if we never managed to map
-                // a PID to an audio stream window. Otherwise if you have two instances of
-                // an application, one playing and the other not, it will look up appName
-                // for the non-playing instance and erroneously show an indicator on both.
-                if (!pa.hasPidMatch(model.AppName)) {
-                    streams = pa.streamsForAppName(model.AppName);
-                }
+        let streams = pa.streamsForPid(model.AppPid);
+        if (streams.length) {
+            pa.registerPidMatch(model.AppName);
+        } else {
+            // We only want to fall back to appName matching if we never managed to map
+            // a PID to an audio stream window. Otherwise if you have two instances of
+            // an application, one playing and the other not, it will look up appName
+            // for the non-playing instance and erroneously show an indicator on both.
+            if (!pa.hasPidMatch(model.AppName)) {
+                streams = pa.streamsForAppName(model.AppName);
             }
         }
 

@@ -51,6 +51,8 @@ public:
 
     Q_INVOKABLE qint64 parentPid(qint64 pid) const;
 
+    Q_INVOKABLE qint64 translateFlatpakPid(qint64 pid, const QString &flatpakInstanceId) const;
+
     Q_INVOKABLE static QUrl tryDecodeApplicationsUrl(const QUrl &launcherUrl);
     Q_INVOKABLE static QStringList applicationCategories(const QUrl &launcherUrl);
 

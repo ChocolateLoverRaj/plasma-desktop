@@ -37,11 +37,7 @@ QtObject {
         return pidMatches.has(appName);
     }
 
-    function findStreams(key: string, value: var): /*[QtObject]*/ var {
-        return findStreamsFn(stream => stream[key] === value);
-    }
-
-    function findStreamsFn(fn: var): var {
+    function findStreams(fn: var): var {
         const streams = [];
         for (let i = 0, count = instantiator.count; i < count; ++i) {
             const stream = instantiator.objectAt(i);
@@ -52,18 +48,12 @@ QtObject {
         return streams;
     }
 
-    function streamsForAppId(appId: string): /*[QtObject]*/ var {
-        return findStreams("portalAppId", appId);
-    }
-
     function streamsForAppName(appName: string): /*[QtObject]*/ var {
-        return findStreams("appName", appName);
+        return findStreams(stream => stream.appName === appName);
     }
 
     function streamsForPid(pid: int): /*[QtObject]*/ var {
-        // skip stream that has portalAppId
-        // app using portal may have a sandbox pid
-        const streams = findStreamsFn(stream => stream.pid === pid && !stream.portalAppId);
+        const streams = findStreams(stream => stream.pid === pid);
 
         if (streams.length === 0) {
             for (let i = 0, length = instantiator.count; i < length; ++i) {
@@ -92,11 +82,19 @@ QtObject {
         component StreamDelegate: QtObject {
             id: delegate
             required property var model
-            readonly property int pid: model.Client?.properties["application.process.id"] ?? 0
+            readonly property int pid: {
+                let pid = model.Client?.properties["application.process.id"] ?? 0
+                // If we have Flatpak instance id then application.process.id is a pid inside sandbox, we need to translate it to the root pid namespace
+                const flatpakInstanceId = model.Client?.properties["pipewire.access.portal.instance_id"]
+                if (flatpakInstanceId) {
+                    pid = backend.translateFlatpakPid(pid, flatpakInstanceId);
+                }
+                return pid;
+            }
+
             // Determined on demand.
             property int parentPid: -1
             readonly property string appName: model.Client?.properties["application.name"] ?? ""
-            readonly property string portalAppId: model.Client?.properties["pipewire.access.portal.app_id"] ?? ""
             readonly property bool muted: model.Muted
             // whether there is nothing actually going on on that stream
             readonly property bool corked: model.Corked
