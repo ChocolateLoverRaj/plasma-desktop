@@ -150,7 +150,7 @@ KCMUtils.SimpleKCM {
                     spacing: Kirigami.Units.smallSpacing
 
                     function onAccelSpeedChanged(value: int): void {
-                        if (root.device && (value / 1000) !== root.device.pointerAcceleration) {
+                        if (root.device && (value / 100) !== root.device.pointerAcceleration) {
                             root.device.pointerAcceleration = value / 100
                         }
                     }
