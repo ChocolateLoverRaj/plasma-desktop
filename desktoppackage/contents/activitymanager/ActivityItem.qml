@@ -4,18 +4,18 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
-import QtQuick 2.0
+import QtQuick
 
-import org.kde.plasma.components 3.0 as PlasmaComponents
+import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.activityswitcher as ActivitySwitcher
-import org.kde.kirigami 2.20 as Kirigami
+import org.kde.kirigami as Kirigami
 
 import org.kde.kcmutils  // KCMLauncher
 
 import "static.js" as S
 
-Item {
+MouseArea {
     id: root
 
     property int innerPadding  : Kirigami.Units.gridUnit
@@ -43,8 +43,6 @@ Item {
         backgroundColor.color = background;
         backgroundColor.visible = true;
     }
-
-    signal clicked
 
     width  : 200
     height : width * 9.0 / 16.0
