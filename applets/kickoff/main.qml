@@ -184,6 +184,8 @@ PlasmoidItem {
     readonly property int minimumGridRowCount: Math.min(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight) * Screen.devicePixelRatio < KickoffSingleton.gridCellSize * 4 + (fullRepresentationItem ? fullRepresentationItem.normalPage.preferredSideBarWidth : KickoffSingleton.gridCellSize * 2) ? 2 : 4
     //END
 
+    onExternalData: (mimetype, pluginId) => rootModel.favoritesModel.importOrderingFromApplet(pluginId, Plasmoid.id, "org.kde.plasma.kickoff")
+
     Plasmoid.icon: Plasmoid.configuration.icon
 
     preferredRepresentation: compactRepresentation

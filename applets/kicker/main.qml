@@ -42,6 +42,8 @@ PlasmoidItem {
 
     Plasmoid.icon: Plasmoid.configuration.useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
 
+    onExternalData: (mimetype, pluginId) => globalFavorites.importOrderingFromApplet(pluginId, Plasmoid.id, "org.kde.plasma.kicker")
+
     onSystemFavoritesChanged: {
         if (systemFavorites) {
             systemFavorites.favorites = Plasmoid.configuration.favoriteSystemActions;
