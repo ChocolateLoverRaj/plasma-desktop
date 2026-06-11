@@ -144,7 +144,7 @@ Item {
                 Window.window.requestActivate();
                 fadeoutTimer.restart();
             } else {
-                virtKeyboardHideTimer.restart();
+                inputPanel.state = "hidden";
             }
             authenticator.startAuthenticating();
         }
@@ -182,15 +182,6 @@ Item {
             id: notificationRemoveTimer
             interval: 3000
             onTriggered: root.notification = ""
-        }
-        Timer {
-            // For unknown reasons, in two-monitor setups, running
-            // Window.window.requestActivate() in one monitor-instance
-            // interferes with attempts to hide the keyboard in the other
-            // instance.
-            id: virtKeyboardHideTimer
-            interval: 10
-            onTriggered: inputPanel.state = "hidden";
         }
 
         PropertyAnimation {
