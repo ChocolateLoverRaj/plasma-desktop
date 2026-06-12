@@ -571,6 +571,16 @@ PlasmaCore.ToolTipArea {
             enabled: true
 
             source: task.model.decoration
+
+            // Subtle press scale down
+            scale: leftTapHandler.pressed ? 0.9 : 1
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.OutQuad
+                }
+            }
         }
 
         states: [
