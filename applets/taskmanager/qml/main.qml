@@ -538,6 +538,90 @@ PlasmoidItem {
         }
     }
 
+    function activatePreviousTask(): void {
+        const count = taskRepeater.count;
+        if (count === 0) return;
+
+        let activeIndex = -1;
+        for (let i = 0; i < count; ++i) {
+            const item = taskRepeater.itemAt(i);
+            if (item && item.model.IsWindow && item.model.IsActive) {
+                activeIndex = i;
+                break;
+            }
+        }
+        if (activeIndex < 0) return;
+
+        for (let j = 1; j < count; ++j) {
+            const prevIndex = (activeIndex - j + count) % count;
+            const item = taskRepeater.itemAt(prevIndex);
+            if (item && item.model.IsWindow) {
+                activateTaskAtIndex(prevIndex);
+                return;
+            }
+        }
+    }
+
+    function activateNextTask(): void {
+        const count = taskRepeater.count;
+        if (count === 0) return;
+
+        // Find the active window index
+        let activeIndex = -1;
+        for (let i = 0; i < count; ++i) {
+            const item = taskRepeater.itemAt(i);
+            if (item && item.model.IsWindow && item.model.IsActive) {
+                activeIndex = i;
+                break;
+            }
+        }
+        if (activeIndex < 0) return;
+
+        // Find the next window (skip launchers and startups)
+        for (let j = 1; j < count; ++j) {
+            const nextIndex = (activeIndex + j) % count;
+            const item = taskRepeater.itemAt(nextIndex);
+            if (item && item.model.IsWindow) {
+                activateTaskAtIndex(nextIndex);
+                return;
+            }
+        }
+    }
+
+    function moveActiveTaskBackward(): void {
+        const count = taskRepeater.count;
+        if (count === 0) return;
+
+        let activeIndex = -1;
+        for (let i = 0; i < count; ++i) {
+            const item = taskRepeater.itemAt(i);
+            if (item && item.model.IsActive) {
+                activeIndex = i;
+                break;
+            }
+        }
+        if (activeIndex <= 0) return; // Already leftmost
+
+        tasksModel.move(activeIndex, activeIndex - 1);
+    }
+
+    function moveActiveTaskForward(): void {
+        const count = taskRepeater.count;
+        if (count === 0) return;
+
+        let activeIndex = -1;
+        for (let i = 0; i < count; ++i) {
+            const item = taskRepeater.itemAt(i);
+            if (item && item.model.IsActive) {
+                activeIndex = i;
+                break;
+            }
+        }
+        if (activeIndex < 0 || activeIndex >= count - 1) return; // Already rightmost
+
+        tasksModel.move(activeIndex, activeIndex + 1);
+    }
+
     function createContextMenu(rootTask, modelIndex, args = {}) {
         const initialArgs = Object.assign(args, {
             visualParent: rootTask,
