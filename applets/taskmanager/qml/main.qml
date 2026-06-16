@@ -527,15 +527,33 @@ PlasmoidItem {
 
     // This is called by plasmashell in response to a Meta+number shortcut.
     // TODO: Change type to int
-    function activateTaskAtIndex(index: var): void {
+    //
+    // The argument can be either a number index, or an object:
+    // `{ index: number, newWindow: bool }` for Meta+Shift+number.
+    function activateTaskAtIndex(arg: var): void {
+        let index = arg;
+        let newWindow = false;
+
+        if (typeof arg === "object" && arg !== null) {
+            index = arg.index;
+            newWindow = arg.newWindow === true;
+        }
+
         if (typeof index !== "number") {
             return;
         }
 
         const task = taskRepeater.itemAt(index) as Task;
-        if (task) {
-            TaskManagerApplet.TaskTools.activateTask(task.modelIndex(), task.model, null, task, Plasmoid, this, effectWatcher.registered);
+        if (!task) {
+            return;
         }
+
+        if (newWindow) {
+            tasksModel.requestNewInstance(task.modelIndex());
+            return;
+        }
+
+        TaskManagerApplet.TaskTools.activateTask(task.modelIndex(), task.model, null, task, Plasmoid, this, effectWatcher.registered);
     }
 
     function createContextMenu(rootTask, modelIndex, args = {}) {
