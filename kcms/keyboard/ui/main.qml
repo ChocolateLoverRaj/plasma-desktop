@@ -244,6 +244,13 @@ KCM.ScrollViewKCM {
 
         readonly property int maxKeySequenceItemWidth: Math.max(...contentItem.children.map(item => item?.keySequenceItemWidth || 0))
 
+        Kirigami.PlaceholderMessage {
+            text: i18nc("@info %1 is the name of a keyboard layout", "No keyboard layout configured. %1 keyboard layout will be used.", kcm.defaultLayout)
+            anchors.fill: parent
+            anchors.topMargin: list.headerItem.height
+            visible: parent.count === 0
+        }
+
         delegate: LayoutDelegate {
             id: delegate
             onMove: (oldIndex, newIndex) => kcm.userLayoutModel.move(oldIndex, newIndex)
