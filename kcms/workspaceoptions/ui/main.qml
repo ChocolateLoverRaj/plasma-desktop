@@ -19,10 +19,9 @@ KCM.SimpleKCM {
 
     headerPaddingEnabled: false // Let the InlineMessage touch the edges
     header: Kirigami.InlineMessage {
-        id: primarySelectionRebootMessage
+        id: rebootMessage
         position: Kirigami.InlineMessage.Position.Header
         type: Kirigami.MessageType.Information
-        text: i18nc("@info:status inlinemessage", "The system must be restarted before changes to the middle-click paste setting can take effect.")
         visible: false
         showCloseButton: true
         actions: [
@@ -35,7 +34,12 @@ KCM.SimpleKCM {
         Connections {
             target: kcm
             function onPrimarySelectionOptionSaved() {
-                primarySelectionRebootMessage.visible = true;
+                rebootMessage.text = i18nc("@info:status inlinemessage", "The system must be restarted before changes to the middle-click paste setting can take effect.")
+                rebootMessage.visible = true;
+            }
+            function onClickDragReleaseOptionSaved() {
+                rebootMessage.text = i18nc("@info:status inlinemessage", "The system must be restarted before changes to the right-click drag setting can take effect.")
+                rebootMessage.visible = true;
             }
         }
     }
@@ -212,12 +216,12 @@ KCM.SimpleKCM {
                 contentItem: QQC2.CheckBox {
                     id: contextMenuClickDragRelease
                     text: i18nc("@option:check part of a complete sentence: 'Click-Drag-Release on context menus'", "Enable Click-Drag-Release")
-                    checked: kcm.kwinSettings.contextMenuClickDragRelease
-                    onToggled: kcm.kwinSettings.contextMenuClickDragRelease = checked
+                    checked: kcm.kwinSettings.clickDragRelease
+                    onToggled: kcm.kwinSettings.clickDragRelease = checked
 
                     KCM.SettingStateBinding {
                         configObject: kcm.kwinSettings
-                        settingName: "contextMenuClickDragRelease"
+                        settingName: "clickDragRelease"
                     }
                 }
                 trailingItems: Kirigami.ContextualHelpButton {

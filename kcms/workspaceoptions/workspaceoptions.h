@@ -37,6 +37,7 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     void primarySelectionOptionSaved();
+    void clickDragReleaseOptionSaved();
 
 private:
     WorkspaceOptionsData *m_data;

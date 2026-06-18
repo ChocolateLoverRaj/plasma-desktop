@@ -17,7 +17,7 @@
     </entry>
   </group>
   <group name="KDE">
-    <entry name="ContextMenuClickDragRelease" type="Bool">
+    <entry name="clickDragRelease" key="ContextMenuClickDragRelease" type="Bool">
       <label>Enable Click-Drag-Release behavior</label>
       <default>true</default>
     </entry>
