@@ -209,6 +209,28 @@ KCM.SimpleKCM {
             Kirigami.FormSeparator {}
 
             Kirigami.FormEntry {
+                title: i18nc("@label for checkbox, part of a complete sentence: 'Click-Drag-Release on context menus'", "Right-click:")
+                visible: KWindowSystem.isPlatformWayland
+                contentItem: QQC2.CheckBox {
+                    id: ignoreUpstrokeOnContextMenus
+                    text: i18nc("@option:check part of a complete sentence: 'Click-Drag-Release on context menus'", "Enable Click-Drag-Release")
+                    checked: kcm.kwinSettings.ignoreUpstrokeOnContextMenus
+                    onToggled: kcm.kwinSettings.ignoreUpstrokeOnContextMenus = checked
+
+                    KCM.SettingStateBinding {
+                        configObject: kcm.kwinSettings
+                        settingName: "ignoreUpstrokeOnContextMenus"
+                    }
+                }
+                trailingItems: Kirigami.ContextualHelpButton {
+                    Layout.alignment: Qt.AlignRight
+                    toolTipText: i18nc("@info:tooltip", "This setting enables or disables the Click-Drag-Release behavior in the right click menu. This may help prevent misclicks.")
+                }
+            }
+
+            Kirigami.FormSeparator {}
+
+            Kirigami.FormEntry {
                 title: i18nc("@label:spinbox", "Double-click interval:")
                 contentItem: ColumnLayout {
                     Kirigami.FormData.buddyFor: spinbox
