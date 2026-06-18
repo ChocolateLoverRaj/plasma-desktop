@@ -46,17 +46,27 @@ ItemAbstractDelegate {
         }
     }
 
-    contentItem: RowLayout {
+
+    contentItem: Item {
         id: row
 
-        spacing: Kirigami.Units.smallSpacing * 2
+        implicitWidth: item.isSeparator ? separatorLoader.implicitWidth
+            : (icon.visible ? icon.implicitWidth + 2 * Kirigami.Units.smallSpacing : 0)
+            + label.implicitWidth
+            + (newBadgeLoader.visible ? newBadgeLoader.implicitWidth + 2 * Kirigami.Units.smallSpacing : 0)
+            + arrow.visible ? arrow.implicitWidth + 2 * Kirigami.Units.smallSpacing : 0
+        // implicitHeight intentionally excludes New badge; the version with text is just slightly larger than iconSizes.small so when visible would cause the delegate to be larger than others. We can let padding cover the difference
+        implicitHeight: item.isSeparator ? separatorLoader.implicitHeight : Math.max(icon.implicitHeight, label.implicitHeight, arrow.implicitHeight)
 
         LayoutMirroring.enabled: (Application.layoutDirection === Qt.RightToLeft)
 
         Kirigami.Icon {
             id: icon
 
-            Layout.alignment: Qt.AlignVCenter
+            anchors {
+                left: parent.left
+                verticalCenter: parent.verticalCenter
+            }
             implicitWidth: Kirigami.Units.iconSizes.small
             implicitHeight: implicitWidth
 
@@ -69,6 +79,14 @@ ItemAbstractDelegate {
 
         PlasmaComponents3.Label {
             id: label
+
+            anchors {
+                left: parent.left
+                right: newBadgeLoader.left
+                verticalCenter: parent.verticalCenter
+                leftMargin: icon.visible ? (icon.implicitWidth + 2 * Kirigami.Units.smallSpacing) : 0
+                rightMargin: (newBadgeLoader.visible || arrow.visible) ? 2 * Kirigami.Units.smallSpacing : 0
+            }
 
             enabled: !item.isParent || (item.isParent && item.hasChildren)
             LayoutMirroring.enabled: (Application.layoutDirection === Qt.RightToLeft)
@@ -88,8 +106,15 @@ ItemAbstractDelegate {
         }
 
         Loader {
+            id: newBadgeLoader
             visible: active
             active: item.isNewlyInstalled ?? false
+
+            anchors {
+                right: arrow.left
+                verticalCenter: parent.verticalCenter
+                rightMargin: (visible && arrow.visible) ? 2 * Kirigami.Units.smallSpacing : 0
+            }
 
             sourceComponent: Kirigami.Badge {
                 text: item.hasChildren ? "" : Accessible.name
@@ -103,7 +128,10 @@ ItemAbstractDelegate {
         Kirigami.Icon {
             id: arrow
 
-            Layout.alignment: Qt.AlignVCenter
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
 
             implicitWidth: visible ? Kirigami.Units.iconSizes.small : 0
             implicitHeight: implicitWidth
@@ -119,8 +147,11 @@ ItemAbstractDelegate {
         Loader {
             id: separatorLoader
 
-            Layout.alignment: Qt.AlignVCenter
-            Layout.fillWidth: true
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
 
             active: item.isSeparator
             visible: active
