@@ -17,9 +17,9 @@
     </entry>
   </group>
   <group name="KDE">
-    <entry name="IgnoreUpstrokeOnContextMenus" type="Bool">
+    <entry name="ContextMenuClickDragRelease" type="Bool">
       <label>Enable Click-Drag-Release behavior</label>
-      <default>false</default>
+      <default>true</default>
     </entry>
   </group>
 </kcfg>

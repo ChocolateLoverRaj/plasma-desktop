@@ -206,20 +206,18 @@ KCM.SimpleKCM {
             // middle-click functionality when using this; see
             // https://bugreports.qt.io/browse/QTBUG-80728
 
-            Kirigami.FormSeparator {}
-
             Kirigami.FormEntry {
                 title: i18nc("@label for checkbox, part of a complete sentence: 'Click-Drag-Release on context menus'", "Right-click:")
                 visible: KWindowSystem.isPlatformWayland
                 contentItem: QQC2.CheckBox {
-                    id: ignoreUpstrokeOnContextMenus
+                    id: contextMenuClickDragRelease
                     text: i18nc("@option:check part of a complete sentence: 'Click-Drag-Release on context menus'", "Enable Click-Drag-Release")
-                    checked: kcm.kwinSettings.ignoreUpstrokeOnContextMenus
-                    onToggled: kcm.kwinSettings.ignoreUpstrokeOnContextMenus = checked
+                    checked: kcm.kwinSettings.contextMenuClickDragRelease
+                    onToggled: kcm.kwinSettings.contextMenuClickDragRelease = checked
 
                     KCM.SettingStateBinding {
                         configObject: kcm.kwinSettings
-                        settingName: "ignoreUpstrokeOnContextMenus"
+                        settingName: "contextMenuClickDragRelease"
                     }
                 }
                 trailingItems: Kirigami.ContextualHelpButton {
