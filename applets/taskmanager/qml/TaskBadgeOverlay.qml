@@ -97,8 +97,8 @@ Item {
 
         text: {
             let unreadCount = task.smartLauncherItem.count;
-            if (unreadCount > 99999) {
-                return "∞"
+            if (unreadCount > 9999) {
+                return i18nc("'k' is a suffix for 'thousand'; keep to one character or else the badge could overflow!", "9k+");
             } else if (unreadCount > 999) {
                 let rounded = Math.floor(unreadCount / 1000);
                 return i18nc("'k' is a suffix for 'thousand'; keep to one character or else the badge could overflow!", "%1k", rounded);
