@@ -58,6 +58,7 @@ WorkspaceOptionsKwinSettings *KCMWorkspaceOptions::kwinSettings() const
 void KCMWorkspaceOptions::save()
 {
     const bool primarySelectionSaved = m_data->workspaceOptionsKwinSettings()->findItem(QStringLiteral("primarySelection"))->isSaveNeeded();
+    const bool clickDragReleaseSaved = m_data->workspaceOptionsKwinSettings()->findItem(QStringLiteral("clickDragRelease"))->isSaveNeeded();
     const bool smoothScrollSaved = m_data->workspaceOptionsGlobalsSettings()->findItem(QStringLiteral("smoothScroll"))->isSaveNeeded();
 
     KQuickManagedConfigModule::save();
@@ -82,6 +83,10 @@ void KCMWorkspaceOptions::save()
 
     if (primarySelectionSaved) {
         Q_EMIT primarySelectionOptionSaved();
+    }
+
+    if (clickDragReleaseSaved) {
+        Q_EMIT clickDragReleaseOptionSaved();
     }
 
     if (smoothScrollSaved) {
