@@ -247,8 +247,8 @@ KCM.ScrollViewKCM {
         Kirigami.PlaceholderMessage {
             text: i18nc("@info:usagetip %1 is the name of a keyboard layout", "Using system-wide layout “%1”", kcm.defaultLayout)
             explanation:  xi18nc("@info:usagetip", "To override this or add more layouts for this user account, press the <interface>Add New…</interface> button.")
-            anchors.fill: parent
-            anchors.topMargin: list.headerItem.height
+            anchors.centerIn: parent
+            width: parent.width - (Kirigami.Units.largeSpacing * 4)
             visible: parent.count === 0
         }
 
