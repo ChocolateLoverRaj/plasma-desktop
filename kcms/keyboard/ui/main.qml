@@ -245,7 +245,8 @@ KCM.ScrollViewKCM {
         readonly property int maxKeySequenceItemWidth: Math.max(...contentItem.children.map(item => item?.keySequenceItemWidth || 0))
 
         Kirigami.PlaceholderMessage {
-            text: i18nc("@info %1 is the name of a keyboard layout", "No keyboard layout configured. %1 keyboard layout will be used.", kcm.defaultLayout)
+            text: i18nc("@info:usagetip %1 is the name of a keyboard layout", "Using system-wide layout “%1”", kcm.defaultLayout)
+            explanation:  xi18nc("@info:usagetip", "To override this or add more layouts for this user account, press the <interface>Add New…</interface> button.")
             anchors.fill: parent
             anchors.topMargin: list.headerItem.height
             visible: parent.count === 0
