@@ -16,5 +16,9 @@
       <label>Name of the current splash theme</label>
       <default>org.kde.breeze.desktop</default>
     </entry>
+    <entry name="exitDelay" key="ExitDelay" type="int">
+      <label>Duration in milliseconds between plasma startup and splash screen fade out</label>
+      <default>0</default>
+    </entry>
   </group>
 </kcfg>

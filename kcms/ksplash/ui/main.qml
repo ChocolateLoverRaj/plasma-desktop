@@ -6,6 +6,7 @@
 */
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Window
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -25,17 +26,44 @@ KCM.GridViewKCM {
     //NOTE: pay attention to never break this binding
     view.currentIndex: kcm.sortModelPluginIndex(kcm.splashScreenSettings.theme)
 
-    actions: NewStuff.Action {
-        id: newStuffButton
-        text: i18nc("@action:button", "&Get New…")
-        configFile: "ksplash.knsrc"
-        viewMode: NewStuff.Page.ViewMode.Preview
-        onEntryEvent: function(entry, event) {
-            if (event === NewStuff.Entry.StatusChangedEvent) {
-                kcm.ghnsEntryChanged(entry);
+    actions: [
+        Kirigami.Action {
+            displayComponent: RowLayout {
+                QQC2.Label {
+                    id: delayLabel
+                    text: i18nc("@label", "Delay:")
+                }
+                QQC2.SpinBox {
+                    id: exitDelaySpinBox
+                    from: 0
+                    to: 60000
+                    stepSize: 200
+
+                    value: kcm.splashScreenSettings.exitDelay
+                    onValueChanged: kcm.splashScreenSettings.exitDelay = value
+
+                    textFromValue: function(value, locale) {
+                        return i18ncp("@item:valuesuffix, %1 is splash delay in ms", "%1 ms", "%1 ms", value)
+                    }
+
+                    valueFromText: (text, locale) => {
+                        return Number.fromLocaleString(locale, text.replace(i18ncp("short for millisecond(s)", "ms", "ms"), ""))
+                    }
+                }
+            }
+        },
+        NewStuff.Action {
+            id: newStuffButton
+            text: i18nc("@action:button", "&Get New…")
+            configFile: "ksplash.knsrc"
+            viewMode: NewStuff.Page.ViewMode.Preview
+            onEntryEvent: function(entry, event) {
+                if (event === NewStuff.Entry.StatusChangedEvent) {
+                    kcm.ghnsEntryChanged(entry);
+                }
             }
         }
-    }
+    ]
 
     headerPaddingEnabled: false // Let the InlineMessage touch the edges
     header: Kirigami.InlineMessage {
