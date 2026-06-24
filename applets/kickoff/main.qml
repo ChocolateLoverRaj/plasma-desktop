@@ -61,6 +61,7 @@ PlasmoidItem {
         showRootSeparator: true
         showTopLevelItems: true
 
+        showDashboard: true
         showAllApps: true
         showAllAppsCategorized: false
         showRecentApps: false

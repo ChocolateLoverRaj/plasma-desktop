@@ -16,6 +16,7 @@ QML_SOURCES
     FullRepresentation.qml
     Header.qml
     HorizontalStackView.qml
+    KickoffDashView.qml
     KickoffDropArea.qml
     KickoffGridDelegate.qml
     KickoffGridView.qml

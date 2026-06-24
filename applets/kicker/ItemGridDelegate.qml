@@ -19,6 +19,7 @@ ItemAbstractDelegate {
     property int itemIndex: item.index
     property var m: model
     property bool showUnfavoritePlaceholder: false
+    property bool showFavorite: false
     property bool isDraggableFavorite: false
 
     width: GridView.view.cellWidth
@@ -81,6 +82,22 @@ ItemAbstractDelegate {
                     text: i18nc("@label Newly-installed app, badge, keep short", "New!")
                     type: Kirigami.Badge.Type.Positive
                     Accessible.name: i18nc("@label Accessible name for badge", "Newly-installed application")
+                }
+            }
+
+            Loader {
+                anchors {
+                    left: parent.left
+                    leftMargin: -root.leftPadding
+                    top: parent.top
+                }
+                visible: active
+                active: item.showFavorite && (item.isFavorite ?? false)
+
+                sourceComponent: Kirigami.Badge {
+                    icon.name: "favorite-favorited-symbolic"
+                    type: Kirigami.Badge.Type.Positive
+                    Accessible.name: i18nc("@label Accessible name for badge", "Favorited item")
                 }
             }
         }

@@ -240,6 +240,7 @@ Kicker.DashboardWindow {
             // fall back to the other possible grids if they're showing
             readonly property ItemGridView targetGrid: runnerGrid.visible  ? runnerGrid.firstGrid
                                                      : allAppsGrid.visible ? allAppsGrid.firstGrid
+                                                     : dashboardGrid.visible ? dashboardGrid.firstGrid
                                                                            : mainGrid
 
             anchors {
@@ -275,6 +276,8 @@ Kicker.DashboardWindow {
                     mainGrid.tryActivate(0, 0);
                 } else if (allAppsGrid.visible && allAppsGrid.count) {
                     allAppsGrid.tryActivate(0, 0);
+                } else if (dashboardGrid.visible && dashboardGrid.count) {
+                    dashboardGrid.tryActivate(0, 0);
                 } else {
                     systemFavoritesGrid.tryActivate(0, 0);
                 }
@@ -291,7 +294,9 @@ Kicker.DashboardWindow {
                     mainGrid.tryActivate(0, 0);
                 } else if (allAppsGrid.visible) {
                     allAppsGrid.tryActivate(0, 0);
-                } else if (runnerGrid.visible) {
+                } else if (dashboardGrid.visible) {
+                    dashboardGrid.tryActivate(0, 0);
+                }else if (runnerGrid.visible) {
                     if (runnerGrid.firstGrid.currentIndex != -1) {
                         runnerGrid.firstGrid.view.moveCurrentIndexDown()
                         let currentRow = runnerGrid.firstGrid.currentRow()
@@ -619,6 +624,10 @@ Kicker.DashboardWindow {
                             return 0.0;
                         }
 
+                        if (filterList.dash) {
+                            return 0.0;
+                        }
+
                         return 1.0;
                     }
 
@@ -709,6 +718,59 @@ Kicker.DashboardWindow {
                             currentIndex = -1
                             event.accepted = false // pass to mainColumn handler
                         }
+                    }
+                }
+
+                ItemMultiGridView {
+                    id: dashboardGrid
+
+                    anchors {
+                        top: parent.top
+                    }
+
+                    z: (opacity === 1.0) ? 1 : 0
+                    width: parent.width
+                    height: systemFavoritesGrid.y + systemFavoritesGrid.height
+                    cellSize: root.cellSize
+                    iconSize: root.iconSize
+                    model: root.rootModel.dashboardModel
+
+                    hoverEnabled: !hoverBlock.enabled
+                    showFavorite: true
+
+                    visible: opacity !== 0.0
+
+                    opacity: filterList.dash && !root.searching ? 1.0 : 0.0
+
+                    onInteractionConcluded: root.interactionConcluded()
+                    onOpacityChanged: {
+                        if (opacity === 1.0) {
+                            dashboardGrid.flickableItem.contentY = 0;
+                            mainColumn.visibleGrid = dashboardGrid;
+                        }
+                    }
+
+                    onKeyNavLeft: subGridIndex => {
+                        var row = 0;
+
+                        for (var i = 0; i < subGridIndex; i++) {
+                            row += subGridAt(i).lastRow() + 2; // Header counts as one.
+                        }
+
+                        row += subGridAt(subGridIndex).currentRow();
+
+                        var target = row + 1 > globalFavoritesGrid.rows ? systemFavoritesGrid : globalFavoritesGrid;
+                        var targetRow = row + 1 > globalFavoritesGrid.rows ? row - globalFavoritesGrid.rows : row;
+                        target.tryActivate(targetRow, favoritesColumn.columns - 1);
+                    }
+
+                    onKeyNavRight: subGridIndex => {
+                        filterListScrollArea.focus = true;
+                    }
+
+                    onKeyNavUp: {
+                        firstGrid.currentIndex = -1
+                        searchField.forceActiveFocus(Qt.TabFocusReason)
                     }
                 }
 
@@ -876,6 +938,7 @@ Kicker.DashboardWindow {
                         focus: true
 
                         property bool allApps: false
+                        property bool dash: false
                         property int activeIndex: -1
                         property int hItemMargins: Math.max(highlightItemSvg.margins.left + highlightItemSvg.margins.right,
                             listItemSvg.margins.left + listItemSvg.margins.right)
@@ -989,15 +1052,22 @@ Kicker.DashboardWindow {
                                 if (model.description === "KICKER_ALL_MODEL") {
                                     allAppsGrid.model = model;
                                     allApps = true;
+                                    dash = false;
                                     funnelModel.sourceModel = null;
                                     preloadAllAppsTimer.done = true;
+                                } else if (model.description == "KICKER_DASHBOARD_MODEL") {
+                                    allApps = false;
+                                    dash = true;
+                                    funnelModel.sourceModel = null;
                                 } else {
                                     funnelModel.sourceModel = model;
                                     allApps = false;
+                                    dash = false;
                                 }
                             } else {
                                 funnelModel.sourceModel = null;
                                 allApps = false;
+                                dash = false;
                             }
                             filterList.activeIndex = currentIndex;
                         }

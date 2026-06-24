@@ -148,7 +148,7 @@ BasePage {
         // NOTE: The 0 index modelForRow isn't supposed to be used. That's just how it works.
         // But to trigger model data update, set initial value to 0
         property int appsModelRow: 0
-        readonly property Kicker.AppsModel appsModel: kickoff.rootModel.modelForRow(appsModelRow)
+        readonly property /*Kicker.AppsModel*/ var appsModel: kickoff.rootModel.modelForRow(appsModelRow)
         Connections {
             target: kickoff.rootModel
             function onRefreshed() { // recalculate appsModel binding on rootModel refresh;
@@ -244,6 +244,15 @@ BasePage {
             }
         }
 
+        Component {
+            id: dashboardViewComponent
+            KickoffDashView {
+                id: dashView
+                objectName: "applicationsDashView"
+                model: kickoff.rootModel.dashboardModel
+            }
+        }
+
         onPreferredFavoritesViewComponentChanged: {
             if (root.sideBarItem !== null && root.sideBarItem.currentIndex === 0) {
                 stackView.replace(stackView.preferredFavoritesViewComponent)
@@ -265,18 +274,20 @@ BasePage {
             function onCurrentIndexChanged() {
                 // Only update row index if the condition is met.
                 // The 0 index modelForRow isn't supposed to be used. That's just how it works.
-                if (root.sideBarItem.currentIndex > 0) {
+                if (root.sideBarItem.currentIndex > 1) {
                     stackView.appsModelRow = root.sideBarItem.currentIndex
                 }
-                if (root.sideBarItem.currentIndex === 0
+                if (root.sideBarItem.currentIndex === 1
                     && stackView.currentItem.objectName !== stackView.preferredFavoritesViewObjectName) {
                     stackView.replace(stackView.preferredFavoritesViewComponent)
-                } else if (root.sideBarItem.currentIndex === 1
+                } else if (root.sideBarItem.currentIndex === 2
                     && stackView.currentItem.objectName !== stackView.preferredAllAppsViewObjectName) {
                     stackView.replace(stackView.preferredAllAppsViewComponent)
-                } else if (root.sideBarItem.currentIndex > 1
+                } else if ((root.sideBarItem.currentIndex > 2)
                     && stackView.currentItem.objectName !== stackView.preferredAppsViewObjectName) {
                     stackView.replace(stackView.preferredAppsViewComponent)
+                } else if (root.sideBarItem.currentIndex == 0) {
+                    stackView.replace(dashboardViewComponent)
                 }
             }
         }

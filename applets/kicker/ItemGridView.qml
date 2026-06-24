@@ -24,6 +24,7 @@ FocusScope {
 
     property alias dropEnabled: dropAreaLoader.active
     property bool hoverEnabled: true
+    property bool showFavorite: false
     property GridView view: gridView
 
     property alias currentIndex: gridView.currentIndex
@@ -243,6 +244,7 @@ FocusScope {
                 }
                 isDraggableFavorite: itemGrid.dropEnabled
                 showUnfavoritePlaceholder: Drag.active && itemGrid.dropEnabled && !(dropAreaLoader.item as DropArea).containsDrag
+                showFavorite: itemGrid.showFavorite
             }
 
             Connections {
