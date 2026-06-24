@@ -151,8 +151,11 @@ Item {
                 fadeoutTimer.restart();
             }
         }
-        onExited: {
-            uiVisible = false;
+        Connections {
+            target: activityMonitor
+            function onLeaveScreen() {
+                lockScreenRoot.uiVisible = false;
+            }
         }
         Keys.onEscapePressed: {
             // If the escape key is pressed, kscreenlocker will turn off the screen.
