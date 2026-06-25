@@ -45,11 +45,15 @@ ItemAbstractDelegate {
         }
     }
     Drag.dragType: Drag.Automatic
-    Drag.mimeData: item.isDraggableFavorite ? {
-        'favoritedrag': '',
-        "text/uri-list" : [item.url]
-    } : {
-        "text/uri-list" : [item.url]
+    Drag.mimeData: {
+        let mimeData = {}
+        if (item.isDraggableFavorite) {
+            mimeData["favoritedrag"] = ""
+        }
+        if (item.url.toString().length > 0) {
+            mimeData["text/uri-list"] = [item.url]
+        }
+        return mimeData
     }
 
     background.visible: false // we want the default background's spacing, but not the base color
