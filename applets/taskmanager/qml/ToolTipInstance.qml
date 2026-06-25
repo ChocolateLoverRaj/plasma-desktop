@@ -88,7 +88,7 @@ ColumnLayout {
         Layout.minimumWidth: (toolTipDelegate.isWin && Plasmoid.configuration.showToolTips) || toolTipDelegate.isGroup ? Layout.maximumWidth : 0
         Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
         // match margins of DefaultToolTip.qml in plasma-framework
-        Layout.margins: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips ? 0 : Kirigami.Units.gridUnit / 2
+        Layout.margins: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips ? Kirigami.Units.gridUnit / 4 : Kirigami.Units.gridUnit / 2
 
         RowLayout {
             id: header
@@ -116,6 +116,8 @@ ColumnLayout {
                     level: 3
                     maximumLineCount: 1
                     Layout.fillWidth: true
+                    //in order to line up with the close button, but only when it's a window
+                    Layout.topMargin: toolTipDelegate.isWin ? -headerItem.Layout.margins : 0
                     lineHeight: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips ? 1 : appNameHeading.lineHeight
                     elide: Text.ElideRight
                     text: toolTipDelegate.appName
@@ -236,16 +238,39 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 8
+        Layout.topMargin: -headerItem.Layout.margins
+        Layout.bottomMargin: (playerController.active || volumeControls.active) ? 0 : -headerItem.Layout.margins + 1
+        Layout.leftMargin: -headerItem.Layout.margins
+        Layout.rightMargin: -headerItem.Layout.margins
 
         clip: true
         visible: Plasmoid.configuration.showToolTips && toolTipDelegate.isWin
+        // match the highlight's rounded shape on hover
+        layer.enabled: true
+        layer.effect: GE.OpacityMask {
+            maskSource: Rectangle {
+                width: thumbnailSourceItem.width
+                height: thumbnailSourceItem.height
+                radius: ((hoverHandler.item as MouseArea)?.containsMouse ?? false)
+                ? Kirigami.Units.cornerRadius : 0
+                Behavior on radius {
+                    NumberAnimation {
+                        duration: Kirigami.Units.shortDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+            }
+        }
 
         readonly property /*undefined|WId where WId = int|string*/ var winId:
             toolTipDelegate.isWin ? toolTipDelegate.windows[root.index] : undefined
 
         // There's no PlasmaComponents3 version
         PlasmaExtras.Highlight {
+            id: thumbnailHighlight
             anchors.fill: hoverHandler
+            anchors.leftMargin: 1
+            anchors.rightMargin: 1
             visible: (hoverHandler.item as MouseArea)?.containsMouse ?? false
             pressed: (hoverHandler.item as MouseArea)?.containsPress ?? false
             hovered: true
@@ -359,6 +384,9 @@ ColumnLayout {
         visible: active
         Layout.fillWidth: true
         Layout.maximumWidth: headerItem.Layout.maximumWidth
+        Layout.topMargin: headerItem.Layout.margins
+        // when there are no volume controls, the padding becomes uneven
+        Layout.bottomMargin: volumeControls.active ? 0 : headerItem.Layout.margins
         Layout.leftMargin: headerItem.Layout.margins
         Layout.rightMargin: headerItem.Layout.margins
 
