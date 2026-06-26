@@ -13,20 +13,12 @@
 
 #include <netwm.h>
 #include <qqmlregistration.h>
-#include <qwindowdefs.h>
 
 #include "kactivitymanagerd_plugins_settings.h"
 
 class QAction;
 class QActionGroup;
 class QQuickItem;
-class QQuickWindow;
-class QJsonArray;
-
-namespace KActivities
-{
-class Consumer;
-}
 
 class Backend : public QObject
 {
@@ -59,6 +51,8 @@ public:
 
     Q_INVOKABLE qint64 parentPid(qint64 pid) const;
 
+    Q_INVOKABLE qint64 translateFlatpakPid(qint64 pid, const QString &flatpakInstanceId) const;
+
     Q_INVOKABLE static QUrl tryDecodeApplicationsUrl(const QUrl &launcherUrl);
     Q_INVOKABLE static QStringList applicationCategories(const QUrl &launcherUrl);
 
@@ -74,7 +68,6 @@ private:
     QVariantList systemSettingsActions(QObject *parent) const;
 
     QActionGroup *m_actionGroup = nullptr;
-    KActivities::Consumer *m_activitiesConsumer = nullptr;
 
     KActivityManagerdPluginsSettings m_activityManagerPluginsSettings;
     KConfigWatcher::Ptr m_activityManagerPluginsSettingsWatcher;

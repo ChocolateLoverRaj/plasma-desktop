@@ -9,31 +9,23 @@
 #include "log_settings.h"
 #include <KConfigGroup>
 #include <KDesktopFile>
-#include <KFileItem>
 #include <KFilePlacesModel>
 #include <KLocalizedString>
 #include <KNotificationJobUiDelegate>
-#include <KProtocolInfo>
 #include <KService>
 #include <KServiceAction>
-#include <KWindowEffects>
-#include <KWindowSystem>
 
 #include <KApplicationTrader>
 #include <KIO/ApplicationLauncherJob>
+#include <kio/global.h>
 
 #include <QAction>
 #include <QActionGroup>
-#include <QApplication>
-#include <QJsonArray>
 #include <QMenu>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QStandardPaths>
-#include <QTimer>
-#include <QVersionNumber>
 
-#include <PlasmaActivities/Consumer>
 #include <PlasmaActivities/Stats/Cleaning>
 #include <PlasmaActivities/Stats/ResultSet>
 #include <PlasmaActivities/Stats/Terms>
@@ -41,10 +33,24 @@
 #include <processcore/process.h>
 #include <processcore/processes.h>
 
+#ifdef Q_OS_LINUX
+#define _GNU_SOURCE
+#include <QDirIterator>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
+#include <QRegularExpression>
+#include <optional>
+#include <sys/stat.h>
+#endif
+
 namespace KAStats = KActivities::Stats;
 
 using namespace KAStats;
 using namespace KAStats::Terms;
+
+using namespace Qt::StringLiterals;
 
 static constexpr int NoApplications = 2; // kactivitymanager StatsPlugin WhatToRemember.
 
@@ -516,6 +522,109 @@ qint64 Backend::parentPid(qint64 pid) const
     }
 
     return -1;
+}
+
+#ifdef Q_OS_LINUX
+namespace
+{
+
+std::optional<qint64> pidNamespaceForProcess(qint64 pid)
+{
+    const QByteArray pidNamespacePath = "/proc/"_ba + QByteArray::number(pid) + "/ns/pid";
+    struct statx statxResult{};
+    const auto ret = statx(0, pidNamespacePath.data(), 0, STATX_INO, &statxResult);
+    if (ret == -1 || (statxResult.stx_mask & STATX_INO) == 0) {
+        // The process is probably running under another user so it's not an error
+        return std::nullopt;
+    }
+    return static_cast<qint64>(statxResult.stx_ino);
+}
+
+std::optional<qint64> pidNamespaceForFlatpakInstance(const QString &flatpakInstanceId)
+{
+    QFile bwrapinfoFile(u"%1/.flatpak/%2/bwrapinfo.json"_s.arg(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation), flatpakInstanceId));
+    if (!bwrapinfoFile.open(QIODevice::ReadOnly)) {
+        qCWarning(TASKMANAGER_DEBUG) << "Failed to open" << bwrapinfoFile.fileName();
+        return std::nullopt;
+    }
+    const auto bwrapinfo = QJsonDocument::fromJson(bwrapinfoFile.readAll());
+    if (const auto pidNamespace = bwrapinfo["pid-namespace"_L1]; pidNamespace.isDouble()) {
+        return pidNamespace.toInteger();
+    }
+    // pid-namespace key might be missing if the application was launched from another flatpak instance using flatpak portal
+    // In this case we get the namespace from the child-pid
+    const auto childPid = bwrapinfo["child-pid"_L1];
+    if (!childPid.isDouble()) {
+        qCWarning(TASKMANAGER_DEBUG) << bwrapinfoFile.fileName() << "has no child-pid key";
+        return std::nullopt;
+    }
+    const auto pidNamespace = pidNamespaceForProcess(childPid.toInteger());
+    if (!pidNamespace.has_value()) {
+        qCWarning(TASKMANAGER_DEBUG) << "Failed to determine pid namespace for child-pid" << childPid.toInteger() << "from" << bwrapinfoFile.fileName();
+    }
+    return pidNamespace;
+}
+
+std::optional<quint64> lastPidFromNSpid(QStringView nspidLine)
+{
+    // Extract the last pid from the string while also requiring that there is more than one (the first one is the pid in the root namespace)
+    static const QRegularExpression regex("(?:\\d+\\s+)+(\\d+)"_L1);
+    const auto match = regex.matchView(nspidLine);
+    if (!match.hasMatch()) {
+        qCWarning(TASKMANAGER_DEBUG) << "Failed to get pid in namespace from NSpid line" << nspidLine;
+        return std::nullopt;
+    }
+    return match.capturedView(1).toLongLong();
+}
+
+std::optional<qint64> pidInNamespaceForProcess(qint64 pid)
+{
+    QFile status(u"/proc/%1/status"_s.arg(pid));
+    if (!status.open(QIODevice::ReadOnly)) {
+        qCWarning(TASKMANAGER_DEBUG) << "Failed to open" << status.fileName();
+        return std::nullopt;
+    }
+    QByteArray line{};
+    while (status.readLineInto(&line)) {
+        if (line.startsWith("NSpid:")) {
+            return lastPidFromNSpid(QString::fromUtf8(line));
+        }
+    }
+    qCWarning(TASKMANAGER_DEBUG) << "Did not find NSpid field in" << status.fileName();
+    return std::nullopt;
+}
+
+}
+#endif
+
+qint64 Backend::translateFlatpakPid(qint64 pid, const QString &flatpakInstanceId) const
+{
+#ifdef Q_OS_LINUX
+    const auto pidNamespace = pidNamespaceForFlatpakInstance(flatpakInstanceId);
+    if (!pidNamespace.has_value()) {
+        qCWarning(TASKMANAGER_DEBUG) << "Failed to determine pid namespace for flatpak instance" << flatpakInstanceId;
+        return pid;
+    }
+
+    QDirIterator proc(u"/proc"_s, QDir::Dirs);
+    while (proc.hasNext()) {
+        const auto dirName = proc.nextFileInfo().fileName();
+        bool ok{};
+        const auto currentPid = dirName.toLongLong(&ok);
+        if (!ok) {
+            continue;
+        }
+        if (pidNamespaceForProcess(currentPid) == pidNamespace && pidInNamespaceForProcess(currentPid) == pid) {
+            qCDebug(TASKMANAGER_DEBUG) << "Translated PID" << pid << "to" << currentPid << "for flatpak instance" << flatpakInstanceId;
+            return currentPid;
+        }
+    }
+    qCWarning(TASKMANAGER_DEBUG) << "Did not find pid" << pid << "in namespace" << *pidNamespace;
+    return pid;
+#else
+    qCWarning(TASKMANAGER_DEBUG) << "translateFlatpakPid can only be called on Linux";
+    return pid;
+#endif
 }
 
 #include "moc_backend.cpp"
