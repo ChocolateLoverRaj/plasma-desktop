@@ -14,6 +14,7 @@ target_sources(folderplugin PRIVATE
     menuhelper.cpp
     mimetypesmodel.cpp
     placesmodel.cpp
+    overflowmodel.cpp
     positioner.cpp
     previewpluginsmodel.cpp
     subdialog.cpp
