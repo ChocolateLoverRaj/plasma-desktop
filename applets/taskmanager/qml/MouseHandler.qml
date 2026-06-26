@@ -194,7 +194,7 @@ DropArea {
             return;
             }
             while (increment !== 0) {
-                TaskManagerApplet.TaskTools.activateNextPrevTask(anchor, increment < 0, Plasmoid.configuration.wheelSkipMinimized, Plasmoid.configuration.wheelEnabled, tasks);
+                TaskManagerApplet.TaskTools.activateNextPrevTask(anchor, increment < 0, Plasmoid.configuration.wheelSkipMinimized, Plasmoid.configuration.wheelEnabled, Plasmoid.configuration.wheelWrapAround, tasks);
                 increment += (increment < 0) ? 1 : -1;
             }
         }
