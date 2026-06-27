@@ -90,8 +90,11 @@ ItemAbstractDelegate {
     }
     Drag.dragType: Drag.Automatic
     Drag.mimeData: {
-        'favoritedrag': '',
-        "text/uri-list" : [item.url]
+        let mimeData = { 'favoritedrag': '' }
+        if (item.url.toString().length > 0) {
+            mimeData["text/uri-list"] = [item.url]
+        }
+        return mimeData
     }
 
     PC3.ToolTip {
