@@ -624,7 +624,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         rowSpacing: Kirigami.Units.largeSpacing
         columnSpacing: Kirigami.Units.largeSpacing
-        rows: 2
+        rows: 3
         columns: 2
 
         PC3.Label {
@@ -653,6 +653,35 @@ ColumnLayout {
             onValueModified: {
                 panel.thickness = value
             }
+        }
+
+        PC3.Label {
+            id: autoHideDelayLabel
+            Layout.alignment: Qt.AlignRight
+            wrapMode: Text.Wrap
+            enabled: autoHideDelaySpinBox.enabled
+
+            text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@label:spinbox", "Auto-hide delay:")
+            textFormat: Text.PlainText
+        }
+        PC3.SpinBox {
+            id: autoHideDelaySpinBox
+
+            editable: true
+            // The delay is only meaningful when the panel actually hides itself.
+            enabled: panel.visibilityMode === Panel.AutoHide || panel.visibilityMode === Panel.DodgeWindows
+
+            from: 0
+            to: 3000
+            stepSize: 100
+
+            value: panel.autoHideDelay
+            onValueModified: {
+                panel.autoHideDelay = value
+            }
+
+            textFromValue: (value, locale) => i18ndcp("plasma_shell_org.kde.plasma.desktop", "@label:valuesuffix %1 is the auto-hide delay in milliseconds", "%1 ms", "%1 ms", value)
+            valueFromText: (text, locale) => Number.fromLocaleString(locale, text.replace(i18ndcp("plasma_shell_org.kde.plasma.desktop", "@label:valuesuffix short for millisecond(s)", "ms", "ms"), ""))
         }
 
         PC3.Label {
