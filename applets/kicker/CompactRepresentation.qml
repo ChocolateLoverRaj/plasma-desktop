@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -18,9 +19,9 @@ Item {
     id: root
 
     readonly property bool isDash: Plasmoid.pluginName === "org.kde.plasma.kickerdash"
-    readonly property bool vertical: (Plasmoid.formFactor === PlasmaCore.Types.Vertical)
-    readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage
-        && Plasmoid.configuration.customButtonImage.length !== 0)
+    readonly property bool inPanel: (Plasmoid.formFactor === PlasmaCore.Types.Vertical || Plasmoid.formFactor === PlasmaCore.Types.Horizontal)
+    readonly property bool vertical: (inPanel ? Plasmoid.formFactor === PlasmaCore.Types.Vertical : parent?.height > parent?.width)
+    readonly property bool useCustomButtonImage: Plasmoid.configuration.useCustomButtonImage
 
     property string toolTipSubText: ""
     property Component dashWindowComponent
@@ -31,63 +32,138 @@ Item {
     onHeightChanged: updateSizeHints()
 
     function updateSizeHints(): void {
-        if (useCustomButtonImage && imageFallback.visible) {
+        let iconRatio = 0;
+        if (buttonIcon.visible) {
+            iconRatio = 1;
+        } else if (imageFallback.visible) {
+            iconRatio = imageFallback.implicitWidth / imageFallback.implicitHeight;
+        }
+
+        let labelRatio = 0;
+        if (label.visible) {
             if (vertical) {
-                const scaledHeight = Math.floor(parent?.width * (imageFallback.implicitHeight / imageFallback.implicitWidth));
-                root.Layout.minimumWidth = -1;
-                root.Layout.minimumHeight = scaledHeight;
-                root.Layout.maximumWidth = Kirigami.Units.iconSizes.huge;
-                root.Layout.maximumHeight = scaledHeight;
+                labelRatio = Math.max(label.contentWidth, parent?.width) / label.contentHeight;
             } else {
-                const scaledWidth = Math.floor(parent?.height * (imageFallback.implicitWidth / imageFallback.implicitHeight));
-                root.Layout.minimumWidth = scaledWidth;
-                root.Layout.minimumHeight = -1;
-                root.Layout.maximumWidth = scaledWidth;
-                root.Layout.maximumHeight = Kirigami.Units.iconSizes.huge;
+                labelRatio = label.contentWidth / Math.max(label.contentHeight, parent?.height);
             }
-        } else {
+        }
+
+        if (vertical) {
+            let scaledHeight = 0;
+            let labelHeight = 0;
+            if (iconRatio !== 0) {
+                scaledHeight = parent?.width / iconRatio;
+            }
+            if (labelRatio !== 0) {
+                labelHeight += parent?.width / labelRatio;
+                scaledHeight += labelHeight;
+                scaledHeight += label.Layout.topMargin + label.Layout.bottomMargin;
+            }
             root.Layout.minimumWidth = -1;
-            root.Layout.minimumHeight = -1;
+            root.Layout.minimumHeight = inPanel ? scaledHeight : -1;
             root.Layout.maximumWidth = Kirigami.Units.iconSizes.huge;
+            root.Layout.maximumHeight = scaledHeight;
+            root.Layout.preferredWidth = parent?.width;
+            root.Layout.preferredHeight = scaledHeight;
+            label.Layout.preferredWidth = parent?.width;
+            label.Layout.preferredHeight = labelHeight;
+        } else {
+            let scaledWidth = 0;
+            let labelWidth = 0;
+            if (iconRatio !== 0) {
+                scaledWidth = parent?.height * iconRatio;
+            }
+            if (labelRatio !== 0) {
+                labelWidth += parent?.height * labelRatio;
+                scaledWidth += labelWidth;
+                scaledWidth += label.Layout.leftMargin + label.Layout.rightMargin;
+            }
+            root.Layout.minimumWidth = inPanel ? scaledWidth : -1;
+            root.Layout.minimumHeight = -1;
+            root.Layout.maximumWidth = scaledWidth;
             root.Layout.maximumHeight = Kirigami.Units.iconSizes.huge;
+            root.Layout.preferredWidth = scaledWidth;
+            root.Layout.preferredHeight = parent?.height;
+            label.Layout.preferredWidth = labelWidth;
+            label.Layout.preferredHeight = parent?.height;
         }
     }
 
-    Kirigami.Icon {
-        id: buttonIcon
-
+    GridLayout {
+        flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
         anchors.fill: parent
+        rowSpacing: 0
+        columnSpacing: 0
 
-        active: mouseArea.containsMouse
-        source: root.useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
-        visible: !imageFallback.visible
+        Kirigami.Icon {
+            id: buttonIcon
 
-        // A custom icon could also be rectangular, but Kirigami.Icon only supports square ones.
-        // If a square, custom, icon is given, we load it using Kirigami.Icon and round it to
-        // the nearest icon size again to avoid scaling artifacts.
-        roundToIconSize: true
+            active: mouseArea.containsMouse
+            source: root.useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
+            visible: valid && !imageFallback.visible
 
-        onSourceChanged: root.updateSizeHints()
-        onVisibleChanged: root.updateSizeHints()
-    }
+            // A custom icon could also be rectangular, but Kirigami.Icon only supports square ones.
+            // If a square, custom, icon is given, we load it using Kirigami.Icon and round it to
+            // the nearest icon size again to avoid scaling artifacts.
+            roundToIconSize: true
 
-    Image {
-        id: imageFallback
+            onSourceChanged: root.updateSizeHints()
+            onVisibleChanged: root.updateSizeHints()
 
-        readonly property double aspectRatio: root.vertical
-            ? implicitHeight / implicitWidth
-            : implicitWidth / implicitHeight
+            Layout.fillWidth: root.vertical
+            Layout.fillHeight: !root.vertical
+            Layout.preferredWidth: root.vertical ? -1 : height * implicitWidth / implicitHeight
+            Layout.preferredHeight: !root.vertical ? -1 : width * implicitHeight / implicitWidth
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+        }
 
-        anchors.fill: parent
+        Image {
+            id: imageFallback
 
-        visible: root.useCustomButtonImage && status == Image.Ready && aspectRatio !== 1 && source !== ""
-        mipmap: true
+            readonly property double aspectRatio: root.vertical
+                ? implicitHeight / implicitWidth
+                : implicitWidth / implicitHeight
 
-        source: Plasmoid.icon.startsWith("/") ? "file:" + Plasmoid.icon.split("/").map(encodeURIComponent).join("/") : ""
-        onSourceChanged: root.updateSizeHints()
-        onVisibleChanged: root.updateSizeHints()
+            visible: root.useCustomButtonImage && status == Image.Ready && aspectRatio !== 1 && source !== ""
+            mipmap: true
 
-        fillMode: Image.PreserveAspectFit
+            source: Plasmoid.icon.startsWith("/") ? "file:" + Plasmoid.icon.split("/").map(encodeURIComponent).join("/") : ""
+            onSourceChanged: root.updateSizeHints()
+            onVisibleChanged: root.updateSizeHints()
+
+            fillMode: Image.PreserveAspectFit
+
+            Layout.fillWidth: root.vertical
+            Layout.fillHeight: !root.vertical
+            Layout.preferredWidth: root.vertical ? -1 : height * implicitWidth / implicitHeight
+            Layout.preferredHeight: !root.vertical ? -1 : width * implicitHeight / implicitWidth
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+        }
+
+        Label {
+            id: label
+
+            onTextChanged: root.updateSizeHints()
+            onVisibleChanged: root.updateSizeHints()
+
+            Layout.fillWidth: root.vertical
+            Layout.fillHeight: !root.vertical
+            Layout.topMargin: root.vertical ? Kirigami.Units.smallSpacing : 0
+            Layout.bottomMargin: root.vertical ? Kirigami.Units.smallSpacing : 0
+            Layout.leftMargin: !root.vertical ? Kirigami.Units.smallSpacing : 0
+            Layout.rightMargin: !root.vertical ? Kirigami.Units.smallSpacing : 0
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+
+            text: Plasmoid.configuration.menuLabel
+            textFormat: Text.StyledText
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.NoWrap
+            fontSizeMode: !root.vertical ? Text.VerticalFit : Text.HorizontalFit
+            font.pixelSize: Kirigami.Units.iconSizes.roundedIconSize(Kirigami.Units.gridUnit * 2)
+            minimumPointSize: Kirigami.Theme.smallFont.pointSize
+            visible: text !== ""
+        }
     }
 
     MouseArea {
