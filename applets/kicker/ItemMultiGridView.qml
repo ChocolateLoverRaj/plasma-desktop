@@ -32,6 +32,7 @@ PlasmaComponents.ScrollView {
 
     property int cellSize
     property int iconSize
+    property bool showFavorite: false
     property alias model: repeater.model
     property alias count: repeater.count
     property alias flickableItem: flickable
@@ -111,6 +112,7 @@ PlasmaComponents.ScrollView {
                     id: gridDelegate
 
                     required property int index
+                    required property var model
 
                     width: itemColumn.width - Kirigami.Units.gridUnit
                     height: headerHeight + gridView.height + (index == repeater.count - 1 ? 0 : footerHeight)
@@ -139,7 +141,7 @@ PlasmaComponents.ScrollView {
 
                         level: 1
 
-                        text: repeater.model.modelForRow(gridDelegate.index).description
+                        text: gridDelegate.model.description || repeater.model.modelForRow(gridDelegate.index).description
                         textFormat: Text.PlainText
                     }
 
@@ -173,6 +175,7 @@ PlasmaComponents.ScrollView {
                         cellHeight: itemMultiGrid.cellSize
                         iconSize: itemMultiGrid.iconSize
                         hoverEnabled: itemMultiGrid.hoverEnabled
+                        showFavorite: itemMultiGrid.showFavorite
 
                         model: repeater.model.modelForRow(gridDelegate.index)
 

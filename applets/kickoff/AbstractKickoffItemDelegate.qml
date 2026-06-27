@@ -46,6 +46,7 @@ T.ItemDelegate {
     property bool isSearchResult: false
 
     readonly property bool isSeparator: model && (model.isSeparator === true)
+    readonly property bool isFavorite: view?.model.favoritesModel?.isFavorite(model.favoriteId) ?? false
     property int separatorHeight: KickoffSingleton.lineSvg.horLineHeight + (2 * Kirigami.Units.smallSpacing)
     property int itemHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset, implicitContentHeight + topPadding + bottomPadding)
 
@@ -61,6 +62,7 @@ T.ItemDelegate {
     property bool descriptionVisible: true
 
     property Item dragIconItem: null
+    property bool showFavorite: false
 
     down: mouseArea.pressed || dragHandler.active
 

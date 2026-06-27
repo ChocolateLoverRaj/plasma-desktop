@@ -96,6 +96,7 @@ PlasmoidItem {
         // TODO: appletInterface property now can be ported to "applet" and have the real Applet* assigned directly
         appletInterface: kicker
 
+        showDashboard: kicker.isDash
         showAllApps: kicker.isDash
         showAllAppsCategorized: true
         showTopLevelItems: !kicker.isDash

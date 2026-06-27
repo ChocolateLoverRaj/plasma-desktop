@@ -34,6 +34,8 @@ PlasmaComponents3.ItemDelegate {
     property bool dialogDefaultRight: Application.layoutDirection !== Qt.RightToLeft
     property bool dragActive: false
 
+    readonly property bool isFavorite: favoritesModel.isFavorite(favoriteId)
+
     signal interactionConcluded
     signal openCategory(bool keyboardInitiated)
 

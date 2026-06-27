@@ -126,6 +126,17 @@ AbstractKickoffItemDelegate {
                     : i18n("Newly-installed application")
             }
         }
+
+        Loader {
+            visible: active
+            active: root.showFavorite &&  (root.isFavorite ?? false) && !root.removalPlaceholderActive
+
+            sourceComponent: Kirigami.Badge {
+                icon.name: "favorite-favorited-symbolic"
+                type: Kirigami.Badge.Type.Positive
+                Accessible.name: i18nc("@label Accessible name for badge", "Favorited item")
+            }
+        }
     }
 
     Loader {
