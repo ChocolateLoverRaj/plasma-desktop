@@ -41,7 +41,7 @@ class EmojierTest(unittest.TestCase):
         """
         Make sure to terminate the driver again, lest it dangles.
         """
-        subprocess.check_call([f"kquitapp{KDE_VERSION}", "plasma.emojier"])
+        subprocess.run([f"kquitapp{KDE_VERSION}", "plasma.emojier"])
         cls.driver.quit()
 
     def test_0_open(self) -> None:
